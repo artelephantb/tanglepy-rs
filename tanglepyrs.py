@@ -9,6 +9,14 @@ class TanglepyRs:
 	def __init__(self, source: str):
 		self.source = source
 
+		self.macros = {}
+
+	def register_macro(self, name: str, func: object) -> None:
+		self.macros[name] = func
+
+	def _macro(self, name: str, args: list) -> str:
+		return self.macros[name](args)
+
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
 
@@ -36,17 +44,6 @@ class TanglepyRs:
 		return ''
 
 	def visit_call_expr(self, call: ast.Call) -> str:
-		# Ignore ctx
+		# Ignore ctx, assume everything is a macro
 		calling = call.func.id
-		match calling:
-			case 'print':
-				calling = 'println!'
-
-		final_args = ''
-		for idx, arg in enumerate(call.args):
-			# Assume it is always constant str
-			final_args += '"' + arg.value + '"'
-			if idx < len(call.args) - 1:
-				final_args += ','
-
-		return calling + '(' + final_args + ')'
+		return self._macro(calling, call.args)
