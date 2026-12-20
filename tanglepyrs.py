@@ -6,8 +6,9 @@ class TangleError(Exception):
 
 
 class TanglepyRs:
-	def __init__(self, source: str):
+	def __init__(self, source: str, main_header='fn main(){'):
 		self.source = source
+		self.main_header = main_header
 
 		self.macros = {}
 
@@ -20,11 +21,14 @@ class TanglepyRs:
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
 
-		final = ''
+		imports = ''
+		main = self.main_header
 		for stmt in tree.body:
-			final += self.execute(stmt)
+			main += self.execute(stmt) + ';'
 
-		return final
+		main += '}'
+
+		return imports + main
 
 
 	def execute(self, stmt: ast.stmt) -> str:
