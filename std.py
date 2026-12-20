@@ -9,7 +9,10 @@ def print_macro(args: list) -> str:
 	final = 'println!('
 	for idx, arg in enumerate(args):
 		# Assume it is always constant str
-		final += '"' + arg.value + '"'
+		final += '"' + arg.value
+		if idx == 0:
+			final += ' {}' * (len(args) - 1)
+		final += '"'
 		if idx < len(args) - 1:
 			final += ','
 
