@@ -22,26 +22,59 @@ class TanglepyRs:
 
 		final = ''
 		for stmt in tree.body:
-			final += self.visit_stmt(stmt)
+			final += self.execute(stmt)
 
 		return final
 
 
-	def visit_stmt(self, stmt: ast.stmt) -> str:
+	def execute(self, stmt: ast.stmt) -> str:
 		match stmt:
 			case ast.Expr():
 				return self.visit_expr_stmt(stmt)
+			case ast.Assign():
+				return self.visit_assign_stmt(stmt)
 			case _:
 				raise TangleError('Invalid stmt: ' + str(type(stmt)))
 
-
-	def visit_expr_stmt(self, expr: ast.Expr) -> str:
-		match expr.value:
+	def evaluate(self, expr: ast.Expr) -> str:
+		match expr:
+			case ast.BinOp():
+				return self.visit_binary_expr(expr)
 			case ast.Call():
-				return self.visit_call_expr(expr.value)
+				return self.visit_call_expr(expr)
 			case _:
 				raise TangleError('Invalid expr: ' + str(type(expr)))
-		return ''
+
+
+	def visit_expr_stmt(self, expr: ast.Expr) -> str:
+		return self.evaluate(expr.value)
+
+	def visit_assign_stmt(self, assign: ast.Assign) -> str:
+		# Assume one target (not x, y, z = (0, true, 'hi')), and ignore ctx
+		target = assign.targets[0].id
+		value = self.evaluate(assign.value)
+
+		return 'let ' + target + '=' + value
+
+
+	def visit_binary_expr(self, binary: ast.BinOp) -> str:
+		# Assume left and right to be constant
+		left = binary.left.value
+		right = binary.right.value
+
+		match binary.op:
+			case ast.Add():
+				return str(left) + '+' + str(right)
+			case ast.Sub():
+				return str(left) + '-' + str(right)
+			case ast.Mult():
+				return str(left) + '*' + str(right)
+			case ast.Div():
+				return str(left) + '/' + str(right)
+			case ast.Mod():
+				return str(left) + '%' + str(right)
+			case _:
+				raise TangleError('Invalid binary opperation: ' + str(type(binary.op)))
 
 	def visit_call_expr(self, call: ast.Call) -> str:
 		# Ignore ctx, assume everything is a macro
