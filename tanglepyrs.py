@@ -54,6 +54,14 @@ class TanglepyRs:
 
 	def visit_cmpop(self, cmpop: ast.cmpop) -> str:
 		match cmpop:
+			case ast.Lt():
+				return '<'
+			case ast.Gt():
+				return '>'
+			case ast.LtE():
+				return '<='
+			case ast.GtE():
+				return '>='
 			case ast.Eq():
 				return '=='
 			case _:
@@ -111,10 +119,10 @@ class TanglepyRs:
 		test = self.evaluate(_if.test)
 		body = self.execute_block(_if.body)
 
-		orelse: str
+		orelse = ''
 		if len(_if.orelse) == 1 and type(_if.orelse[0]) == ast.If:
 			orelse = 'else ' + self.execute(_if.orelse[0])
-		else:
+		elif len(_if.orelse) != 0:
 			orelse = 'else{' + self.execute_block(_if.orelse) + '}'
 
 		return 'if ' + test + '{' + body + '}' + orelse
