@@ -67,7 +67,16 @@ class TanglepyRs:
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
 		# Ignore kind
-		return constant.value
+		value: str
+		match constant.value:
+			case int():
+				value = constant.value
+			case str():
+				value = '"' + constant.value + '"'
+			case _:
+				raise TangleError('Constant type not implemented: ' + str(type(constant.value)))
+
+		return value
 
 	def visit_name_expr(self, name: ast.Name) -> str:
 		# Ignore ctx
