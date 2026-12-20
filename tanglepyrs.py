@@ -31,14 +31,28 @@ class TanglepyRs:
 		return imports + main
 
 
+	def visit_cmpop(self, cmpop: ast.cmpop) -> str:
+		match cmpop:
+			case ast.Eq():
+				return '=='
+
+
 	def execute(self, stmt: ast.stmt) -> str:
 		match stmt:
 			case ast.Expr():
 				return self.visit_expr_stmt(stmt)
 			case ast.Assign():
 				return self.visit_assign_stmt(stmt)
+			case ast.If():
+				return self.visit_if_stmt(stmt)
 			case _:
 				raise TangleError('Invalid stmt: ' + str(type(stmt)))
+
+	def execute_block(self, stmts: list) -> str:
+		final = ''
+		for stmt in stmts:
+			final += self.execute(stmt) + ';'
+		return final
 
 	def evaluate(self, expr: ast.Expr) -> str:
 		match expr:
@@ -48,6 +62,8 @@ class TanglepyRs:
 				return self.visit_name_expr(expr)
 			case ast.BinOp():
 				return self.visit_binary_expr(expr)
+			case ast.Compare():
+				return self.visit_compare_expr(expr)
 			case ast.Call():
 				return self.visit_call_expr(expr)
 			case _:
@@ -64,13 +80,19 @@ class TanglepyRs:
 
 		return 'let ' + target + '=' + value
 
+	def visit_if_stmt(self, _if: ast.If) -> str:
+		test = self.evaluate(_if.test)
+		body = self.execute_block(_if.body)
+		# Skip orelse
+		return 'if ' + test + '{' + body + '}'
+
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
 		# Ignore kind
 		value: str
 		match constant.value:
 			case int():
-				value = constant.value
+				value = str(constant.value)
 			case str():
 				value = '"' + constant.value + '"'
 			case _:
@@ -88,17 +110,23 @@ class TanglepyRs:
 
 		match binary.op:
 			case ast.Add():
-				return str(left) + '+' + str(right)
+				return left + '+' + right
 			case ast.Sub():
-				return str(left) + '-' + str(right)
+				return left + '-' + right
 			case ast.Mult():
-				return str(left) + '*' + str(right)
+				return left + '*' + right
 			case ast.Div():
-				return str(left) + '/' + str(right)
+				return left + '/' + right
 			case ast.Mod():
-				return str(left) + '%' + str(right)
+				return left + '%' + right
 			case _:
 				raise TangleError('Invalid binary opperation: ' + str(type(binary.op)))
+
+	def visit_compare_expr(self, compare: ast.Compare) -> str:
+		left = self.evaluate(compare.left)
+		op = self.visit_cmpop(compare.ops[0]) # Only use index 0
+		to = self.evaluate(compare.comparators[0]) # Only use index 0
+		return left + op + to
 
 	def visit_call_expr(self, call: ast.Call) -> str:
 		# Assume everything is a macro

@@ -3,10 +3,10 @@ from std import import_std
 
 
 source = '''
-print('Hello')
 x = 2 + 3
 y = x - 5
-print(y)
+if y == 0:
+	print('Hello!')
 '''
 
 
