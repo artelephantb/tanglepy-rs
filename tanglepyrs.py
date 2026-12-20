@@ -83,8 +83,14 @@ class TanglepyRs:
 	def visit_if_stmt(self, _if: ast.If) -> str:
 		test = self.evaluate(_if.test)
 		body = self.execute_block(_if.body)
-		# Skip orelse
-		return 'if ' + test + '{' + body + '}'
+
+		orelse: str
+		if len(_if.orelse) == 1 and type(_if.orelse[0]) == ast.If:
+			orelse = 'else ' + self.execute(_if.orelse[0])
+		else:
+			orelse = 'else {' + self.execute_block(_if.orelse) + '}'
+
+		return 'if ' + test + '{' + body + '}' + orelse
 
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:

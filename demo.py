@@ -6,7 +6,11 @@ source = '''
 x = 2 + 3
 y = x - 5
 if y == 0:
-	print('Hello!')
+	print('y == 0')
+elif y == 10:
+	print('y == 10')
+else:
+	print('y != 0')
 '''
 
 
