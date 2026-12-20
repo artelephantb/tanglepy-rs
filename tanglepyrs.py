@@ -115,7 +115,7 @@ class TanglepyRs:
 		if len(_if.orelse) == 1 and type(_if.orelse[0]) == ast.If:
 			orelse = 'else ' + self.execute(_if.orelse[0])
 		else:
-			orelse = 'else {' + self.execute_block(_if.orelse) + '}'
+			orelse = 'else{' + self.execute_block(_if.orelse) + '}'
 
 		return 'if ' + test + '{' + body + '}' + orelse
 
