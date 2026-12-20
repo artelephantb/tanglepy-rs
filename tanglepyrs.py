@@ -28,5 +28,25 @@ class TanglepyRs:
 
 
 	def visit_expr_stmt(self, expr: ast.Expr) -> str:
-		print(expr)
+		match expr.value:
+			case ast.Call():
+				return self.visit_call_expr(expr.value)
+			case _:
+				raise TangleError('Invalid expr: ' + str(type(expr)))
 		return ''
+
+	def visit_call_expr(self, call: ast.Call) -> str:
+		# Ignore ctx
+		calling = call.func.id
+		match calling:
+			case 'print':
+				calling = 'println!'
+
+		final_args = ''
+		for idx, arg in enumerate(call.args):
+			# Assume it is always constant str
+			final_args += '"' + arg.value + '"'
+			if idx < len(call.args) - 1:
+				final_args += ','
+
+		return calling + '(' + final_args + ')'
