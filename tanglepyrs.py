@@ -10,6 +10,9 @@ class TanglepyRs:
 		self.source = source
 		self.main_header = main_header
 
+		self.imports = ''
+		self.funcs = ''
+
 		self.macros = {}
 
 	def register_macro(self, name: str, func: object) -> None:
@@ -20,15 +23,14 @@ class TanglepyRs:
 
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
-
-		imports = ''
+ 
 		main = self.main_header
 		for stmt in tree.body:
-			main += self.execute(stmt) + ';'
+			main += self.execute(stmt)
 
 		main += '}'
 
-		return imports + main
+		return self.imports + self.funcs + main
 
 
 	def visit_cmpop(self, cmpop: ast.cmpop) -> str:
@@ -45,13 +47,15 @@ class TanglepyRs:
 				return self.visit_assign_stmt(stmt)
 			case ast.If():
 				return self.visit_if_stmt(stmt)
+			case ast.FunctionDef():
+				return self.visit_function_def_stmt(stmt)
 			case _:
-				raise TangleError('Invalid stmt: ' + str(type(stmt)))
+				raise TangleError('Stmt not implemented: ' + str(type(stmt)))
 
 	def execute_block(self, stmts: list) -> str:
 		final = ''
 		for stmt in stmts:
-			final += self.execute(stmt) + ';'
+			final += self.execute(stmt)
 		return final
 
 	def evaluate(self, expr: ast.Expr) -> str:
@@ -71,14 +75,14 @@ class TanglepyRs:
 
 
 	def visit_expr_stmt(self, expr: ast.Expr) -> str:
-		return self.evaluate(expr.value)
+		return self.evaluate(expr.value) + ';'
 
 	def visit_assign_stmt(self, assign: ast.Assign) -> str:
 		# Assume one target (not x, y, z = (0, true, 'hi')), and ignore ctx
 		target = assign.targets[0].id
 		value = self.evaluate(assign.value)
 
-		return 'let ' + target + '=' + value
+		return 'let ' + target + '=' + value + ';'
 
 	def visit_if_stmt(self, _if: ast.If) -> str:
 		test = self.evaluate(_if.test)
@@ -91,6 +95,19 @@ class TanglepyRs:
 			orelse = 'else {' + self.execute_block(_if.orelse) + '}'
 
 		return 'if ' + test + '{' + body + '}' + orelse
+
+	def visit_function_def_stmt(self, fn: ast.FunctionDef) -> str:
+		name = fn.name
+		# Ignore args
+		body = self.execute_block(fn.body)
+		# Ignore decorator_list
+		# Ignore returns
+		# Ignore type_comment
+		# Ignore type_params
+
+		# Add outside main function
+		self.funcs += 'fn ' + name + '(){' + body + '}'
+		return ''
 
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
