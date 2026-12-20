@@ -23,6 +23,8 @@ def import_std(tangle: TanglepyRs) -> None:
 
 	tangle.register_type('str', 'String')
 
+	tangle.register_type('bool', 'bool')
+
 
 def print_macro(tangle: TanglepyRs, args: list) -> str:
 	final = 'println!('

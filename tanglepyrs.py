@@ -80,6 +80,8 @@ class TanglepyRs:
 				return self.visit_function_def_stmt(stmt)
 			case ast.Return():
 				return self.visit_return_stmt(stmt)
+			case ast.While():
+				return self.visit_while_stmt(stmt)
 			case _:
 				raise TangleError('Stmt not implemented: ' + str(type(stmt)))
 
@@ -155,19 +157,27 @@ class TanglepyRs:
 	def visit_return_stmt(self, ret: ast.Return) -> str:
 		return 'return ' + self.evaluate(ret.value)
 
+	def visit_while_stmt(self, stmt: ast.While) -> str:
+		test = self.evaluate(stmt.test)
+		body = self.execute_block(stmt.body)
+		# Ignore orelse
+
+		if test == 'true': return 'loop ' + '{' + body + '}'
+
+		return 'while ' + test + '{' + body + '}'
+
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
 		# Ignore kind
-		value: str
 		match constant.value:
+			case bool():
+				return 'true' if constant.value else 'false'
 			case int():
-				value = str(constant.value)
+				return str(constant.value)
 			case str():
-				value = '"' + constant.value + '".to_string()'
+				return '"' + constant.value + '".to_string()'
 			case _:
 				raise TangleError('Constant type not implemented: ' + str(type(constant.value)))
-
-		return value
 
 	def visit_name_expr(self, name: ast.Name) -> str:
 		# Ignore ctx
