@@ -70,6 +70,8 @@ class TanglepyRs:
 				return self.visit_if_stmt(stmt)
 			case ast.FunctionDef():
 				return self.visit_function_def_stmt(stmt)
+			case ast.Return():
+				return self.visit_return_stmt(stmt)
 			case _:
 				raise TangleError('Stmt not implemented: ' + str(type(stmt)))
 
@@ -92,7 +94,7 @@ class TanglepyRs:
 			case ast.Call():
 				return self.visit_call_expr(expr)
 			case _:
-				raise TangleError('Invalid expr: ' + str(type(expr)))
+				raise TangleError('Expr not implemented: ' + str(type(expr)))
 
 
 	def visit_expr_stmt(self, expr: ast.Expr) -> str:
@@ -134,13 +136,16 @@ class TanglepyRs:
 
 		body = self.execute_block(fn.body)
 		# Ignore decorator_list
-		# Ignore returns
+		returns = self.try_type(fn.returns) # Require return
 		# Ignore type_comment
 		# Ignore type_params
 
 		# Add outside main function
-		self.funcs += 'fn ' + name + '(' + final_args + '){' + body + '}'
+		self.funcs += 'fn ' + name + '(' + final_args + ')->' + returns + '{' + body + '}'
 		return ''
+
+	def visit_return_stmt(self, ret: ast.Return) -> str:
+		return 'return ' + self.evaluate(ret.value)
 
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
@@ -150,7 +155,7 @@ class TanglepyRs:
 			case int():
 				value = str(constant.value)
 			case str():
-				value = '"' + constant.value + '"'
+				value = '"' + constant.value + '".to_string()'
 			case _:
 				raise TangleError('Constant type not implemented: ' + str(type(constant.value)))
 

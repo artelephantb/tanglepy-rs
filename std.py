@@ -21,6 +21,8 @@ def import_std(tangle: TanglepyRs) -> None:
 	tangle.register_type('unsigned32', 'u32') # Fine-control
 	tangle.register_type('unsigned128', 'u128') # Fine-control
 
+	tangle.register_type('str', 'String')
+
 
 def print_macro(tangle: TanglepyRs, args: list) -> str:
 	final = 'println!('

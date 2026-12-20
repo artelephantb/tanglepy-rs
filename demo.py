@@ -3,18 +3,18 @@ from std import import_std
 
 
 source = '''
-def check_num(n: int) -> None:
+def check_num(n: int) -> str:
 	if n == 0:
-		print('n == 0')
+		return 'n == 0'
 	elif n == 10:
-		print('n == 10')
+		return 'n == 10'
 	else:
-		print('n != 0')
+		return 'n != 0'
 
 x = 2 + 3
 y = x - 5
 
-check_num(y)
+print(check_num(y))
 '''
 
 
