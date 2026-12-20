@@ -8,7 +8,6 @@ class int128(int): pass
 
 class float16(float): pass
 class float32(float): pass
-class float128(float): pass
 
 class unsigned(int): pass
 class unsigned8(int): pass
