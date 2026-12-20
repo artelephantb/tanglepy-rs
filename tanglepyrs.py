@@ -7,12 +7,23 @@ class TanglepyRs:
 
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
+
 		final = ''
 		for stmt in tree.body:
-			# Assume stmt is always is a print statement
-			final += 'fn main(){println!('
-			args = stmt.value.args
-			for arg in args:
-				final += '"' + arg.value + '"'
-			final += ');}'
+			final += self.visit_stmt(stmt)
+
 		return final
+
+
+	def visit_stmt(self, stmt: ast.stmt) -> str:
+		match stmt:
+			case ast.Expr():
+				return self.visit_expr_stmt(stmt)
+			case _:
+				# TODO: Error handling
+				pass
+
+
+	def visit_expr_stmt(self, expr: ast.Expr) -> str:
+		print(expr)
+		return ''
