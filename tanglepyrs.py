@@ -42,6 +42,10 @@ class TanglepyRs:
 
 	def evaluate(self, expr: ast.Expr) -> str:
 		match expr:
+			case ast.Constant():
+				return self.visit_constant_expr(expr)
+			case ast.Name():
+				return self.visit_name_expr(expr)
 			case ast.BinOp():
 				return self.visit_binary_expr(expr)
 			case ast.Call():
@@ -61,10 +65,17 @@ class TanglepyRs:
 		return 'let ' + target + '=' + value
 
 
+	def visit_constant_expr(self, constant: ast.Constant) -> str:
+		# Ignore kind
+		return constant.value
+
+	def visit_name_expr(self, name: ast.Name) -> str:
+		# Ignore ctx
+		return name.id
+
 	def visit_binary_expr(self, binary: ast.BinOp) -> str:
-		# Assume left and right to be constant
-		left = binary.left.value
-		right = binary.right.value
+		left = self.evaluate(binary.left)
+		right = self.evaluate(binary.right)
 
 		match binary.op:
 			case ast.Add():
@@ -81,6 +92,6 @@ class TanglepyRs:
 				raise TangleError('Invalid binary opperation: ' + str(type(binary.op)))
 
 	def visit_call_expr(self, call: ast.Call) -> str:
-		# Ignore ctx, assume everything is a macro
-		calling = call.func.id
+		# Assume everything is a macro
+		calling = self.evaluate(call.func)
 		return self._macro(calling, call.args)
