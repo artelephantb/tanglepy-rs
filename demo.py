@@ -8,8 +8,10 @@ def fib(n: int) -> int:
 		return n
 	return fib(n - 1) + fib(n - 2)
 
-while True:
-	print('hi')
+idx = 0
+while idx < 8 + 1:
+	print(fib(idx))
+	idx += 1
 '''
 
 

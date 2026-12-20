@@ -52,6 +52,11 @@ class TanglepyRs:
 			return name
 
 
+	def visit_op(self, op: ast.operator) -> str:
+		match op:
+			case ast.Add():
+				return '+='
+
 	def visit_cmpop(self, cmpop: ast.cmpop) -> str:
 		match cmpop:
 			case ast.Lt():
@@ -65,7 +70,7 @@ class TanglepyRs:
 			case ast.Eq():
 				return '=='
 			case _:
-				raise TangleError('CMPOP not implemented: ' + str(type(cmpop)))
+				raise TangleError('Comparative operator not implemented: ' + str(type(cmpop)))
 
 
 	def execute(self, stmt: ast.stmt) -> str:
@@ -74,6 +79,8 @@ class TanglepyRs:
 				return self.visit_expr_stmt(stmt)
 			case ast.Assign():
 				return self.visit_assign_stmt(stmt)
+			case ast.AugAssign():
+				return self.visit_aug_assign_stmt(stmt)
 			case ast.If():
 				return self.visit_if_stmt(stmt)
 			case ast.FunctionDef():
@@ -115,7 +122,14 @@ class TanglepyRs:
 		target = assign.targets[0].id
 		value = self.evaluate(assign.value)
 
-		return 'let ' + target + '=' + value + ';'
+		return 'let mut ' + target + '=' + value + ';'
+
+	def visit_aug_assign_stmt(self, stmt: ast.AugAssign) -> str:
+		target = self.evaluate(stmt.target)
+		op = self.visit_op(stmt.op)
+		value = self.evaluate(stmt.value)
+
+		return target + op + value
 
 	def visit_if_stmt(self, _if: ast.If) -> str:
 		test = self.evaluate(_if.test)
