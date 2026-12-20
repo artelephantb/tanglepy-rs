@@ -18,8 +18,16 @@ class TanglepyRs:
 	def register_macro(self, name: str, func: object) -> None:
 		self.macros[name] = func
 
-	def _macro(self, name: str, args: list) -> str:
-		return self.macros[name](self, args)
+	def _try_macro(self, name: str, args: list) -> str:
+		try:
+			return self.macros[name](self, args)
+		except KeyError:
+			arg_str = ''
+			for idx, arg in enumerate(args):
+				arg_str += self.evaluate(arg)
+				if idx < len(args) - 1:
+					arg_str += ','
+			return name + '(' + arg_str + ')'
 
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
@@ -152,6 +160,5 @@ class TanglepyRs:
 		return left + op + to
 
 	def visit_call_expr(self, call: ast.Call) -> str:
-		# Assume everything is a macro
 		calling = self.evaluate(call.func)
-		return self._macro(calling, call.args)
+		return self._try_macro(calling, call.args)

@@ -14,7 +14,7 @@ def check_num(n: int) -> None:
 x = 2 + 3
 y = x - 5
 
-#check_num(y)
+check_num(y)
 '''
 
 
