@@ -1,18 +1,15 @@
 from tanglepyrs import TanglepyRs
+import ast
 
 
-def import_std(to: TanglepyRs) -> None:
-	to.register_macro('print', print_macro)
+def import_std(tangle: TanglepyRs) -> None:
+	tangle.register_macro('print', print_macro)
 
 
-def print_macro(args: list) -> str:
+def print_macro(tangle: TanglepyRs, args: list) -> str:
 	final = 'println!('
 	for idx, arg in enumerate(args):
-		# Assume it is always constant str
-		final += '"' + arg.value
-		if idx == 0:
-			final += ' {}' * (len(args) - 1)
-		final += '"'
+		final += tangle.evaluate(arg)
 		if idx < len(args) - 1:
 			final += ','
 

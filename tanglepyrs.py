@@ -16,7 +16,7 @@ class TanglepyRs:
 		self.macros[name] = func
 
 	def _macro(self, name: str, args: list) -> str:
-		return self.macros[name](args)
+		return self.macros[name](self, args)
 
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
