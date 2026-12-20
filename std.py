@@ -5,6 +5,22 @@ import ast
 def import_std(tangle: TanglepyRs) -> None:
 	tangle.register_macro('print', print_macro)
 
+	tangle.register_type('int', 'i64')
+	tangle.register_type('int8', 'i8') # Fine-control
+	tangle.register_type('int16', 'i16') # Fine-control
+	tangle.register_type('int32', 'i32') # Fine-control
+	tangle.register_type('int128', 'i128') # Fine-control
+
+	tangle.register_type('float', 'f64')
+	tangle.register_type('float16', 'f16') # Fine-control
+	tangle.register_type('float32', 'f32') # Fine-control
+
+	tangle.register_type('unsigned', 'u64') # Fine-control
+	tangle.register_type('unsigned8', 'u8') # Fine-control
+	tangle.register_type('unsigned16', 'u16') # Fine-control
+	tangle.register_type('unsigned32', 'u32') # Fine-control
+	tangle.register_type('unsigned128', 'u128') # Fine-control
+
 
 def print_macro(tangle: TanglepyRs, args: list) -> str:
 	final = 'println!('

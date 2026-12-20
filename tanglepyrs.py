@@ -14,20 +14,13 @@ class TanglepyRs:
 		self.funcs = ''
 
 		self.macros = {}
+		self.types = {}
 
 	def register_macro(self, name: str, func: object) -> None:
 		self.macros[name] = func
 
-	def _try_macro(self, name: str, args: list) -> str:
-		try:
-			return self.macros[name](self, args)
-		except KeyError:
-			arg_str = ''
-			for idx, arg in enumerate(args):
-				arg_str += self.evaluate(arg)
-				if idx < len(args) - 1:
-					arg_str += ','
-			return name + '(' + arg_str + ')'
+	def register_type(self, name: str, into: str) -> None:
+		self.types[name] = into
 
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
@@ -41,10 +34,30 @@ class TanglepyRs:
 		return self.imports + self.funcs + main
 
 
+	def try_macro(self, name: str, args: list) -> str:
+		try:
+			return self.macros[name](self, args)
+		except KeyError:
+			arg_str = ''
+			for idx, arg in enumerate(args):
+				arg_str += self.evaluate(arg)
+				if idx < len(args) - 1:
+					arg_str += ','
+			return name + '(' + arg_str + ')'
+
+	def try_type(self, name: ast.Name) -> str:
+		try:
+			return self.types[name.id]
+		except KeyError:
+			return name
+
+
 	def visit_cmpop(self, cmpop: ast.cmpop) -> str:
 		match cmpop:
 			case ast.Eq():
 				return '=='
+			case _:
+				raise TangleError('CMPOP not implemented: ' + str(type(cmpop)))
 
 
 	def execute(self, stmt: ast.stmt) -> str:
@@ -106,7 +119,19 @@ class TanglepyRs:
 
 	def visit_function_def_stmt(self, fn: ast.FunctionDef) -> str:
 		name = fn.name
-		# Ignore args
+
+		# Ignore a lot of things in args.arguments: posonlyargs, arg.type_comment, vararg, kwonlyargs, kw_defaults, kwarg, defaults]
+		final_args = ''
+		for idx, arg in enumerate(fn.args.args):
+			arg_name = arg.arg
+			# Require annotation
+			arg_type = arg.annotation
+
+			if idx < len(fn.args.args) - 1:
+				final_args += ','
+
+			final_args += arg_name + ':' + self.try_type(arg_type)
+
 		body = self.execute_block(fn.body)
 		# Ignore decorator_list
 		# Ignore returns
@@ -114,7 +139,7 @@ class TanglepyRs:
 		# Ignore type_params
 
 		# Add outside main function
-		self.funcs += 'fn ' + name + '(){' + body + '}'
+		self.funcs += 'fn ' + name + '(' + final_args + '){' + body + '}'
 		return ''
 
 
@@ -161,4 +186,4 @@ class TanglepyRs:
 
 	def visit_call_expr(self, call: ast.Call) -> str:
 		calling = self.evaluate(call.func)
-		return self._try_macro(calling, call.args)
+		return self.try_macro(calling, call.args)
