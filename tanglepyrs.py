@@ -1,6 +1,10 @@
 import ast
 
 
+class TangleError(Exception):
+	pass
+
+
 class TanglepyRs:
 	def __init__(self, source: str):
 		self.source = source
@@ -20,8 +24,7 @@ class TanglepyRs:
 			case ast.Expr():
 				return self.visit_expr_stmt(stmt)
 			case _:
-				# TODO: Error handling
-				pass
+				raise TangleError('Invalid stmt: ' + str(type(stmt)))
 
 
 	def visit_expr_stmt(self, expr: ast.Expr) -> str:
