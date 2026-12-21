@@ -309,7 +309,7 @@ class TanglepyRs:
 		return self.predict_expr_type(expr.value)
 
 	def visit_name_expr_typing(self, name: ast.Name) -> str:
-		return self.get_type_str(name.id)
+		return self.scope.get_var_type(name.id)
 
 	def visit_binary_expr_typing(self, binary: ast.BinOp) -> str:
 		left = self.predict_expr_type(binary.left)

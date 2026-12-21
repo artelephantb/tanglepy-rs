@@ -10,8 +10,12 @@ def fib(n: int) -> int:
 		return n
 	return fib(n - 1) + fib(n - 2)
 
+max = 8
+increment = 1
+max = max + increment
+
 idx = 0
-while idx < 8 + 1:
+while idx < max:
 	print(fib(idx))
 	idx += 1
 '''
