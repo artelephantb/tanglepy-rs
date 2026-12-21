@@ -4,6 +4,7 @@ import ast
 
 def import_std(tangle: TanglepyRs) -> None:
 	tangle.register_macro('print', print_macro)
+	tangle.register_macro('open', open_macro)
 
 	tangle.register_type('int', 'i64')
 	tangle.register_type('int8', 'i8') # Fine-control
@@ -45,3 +46,6 @@ def print_macro(tangle: TanglepyRs, args: list) -> str:
 	final += ')'
 
 	return final
+
+def open_macro(tangle: TanglepyRs, body: str, args: list) -> str:
+	raise Warning('Open function is not implemented')

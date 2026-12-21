@@ -91,6 +91,8 @@ class TanglepyRs:
 				return self.visit_while_stmt(stmt)
 			case ast.Import():
 				return self.visit_import_stmt(stmt)
+			case ast.With():
+				return self.visit_with_stmt(stmt)
 			case _:
 				raise TangleError('Stmt not implemented: ' + str(type(stmt)))
 
@@ -190,6 +192,18 @@ class TanglepyRs:
 
 		return ''
 
+	def visit_with_stmt(self, stmt: ast.With) -> str:
+		withitem = stmt.items[0] # Assume only one withitem
+
+		optional_vars = self.evaluate(withitem.optional_vars)
+		body = self.execute_block(stmt.body)
+		# Ignore type_comment
+
+		calling = self.evaluate(withitem.context_expr.func)
+		try:
+			return self.macros[calling](self, body, withitem.context_expr.args)
+		except KeyError:
+			raise TangleError('Unable to use with keyword using function: ' + calling)
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
 		# Ignore kind
