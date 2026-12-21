@@ -1,4 +1,4 @@
-from tanglepyrs import TanglepyRs
+from tanglepy_rs import TanglepyRs
 import ast
 
 

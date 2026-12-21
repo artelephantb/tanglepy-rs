@@ -1,5 +1,5 @@
-from tanglepyrs import TanglepyRs
-from std import import_std
+from tanglepy_rs import TanglepyRs
+from tanglepy_rs.std import import_std
 
 import os
 

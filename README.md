@@ -1,2 +1,2 @@
 # Tanglepy rs
-A not very great conversion of python to rust.
+A not very great transpiler of python to rust.

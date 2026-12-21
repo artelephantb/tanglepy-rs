@@ -1,0 +1,25 @@
+[build-system]
+requires = ['hatchling >= 1.26']
+build-backend = 'hatchling.build'
+
+[project]
+name = 'tanglepy-rs'
+version = '0.0.1'
+description = 'A not very great transpiler of python to rust.'
+readme = 'README.md'
+license = 'MIT'
+license-files = ['LICENSE.txt']
+authors = [
+	{name='Artitapheiont'}
+]
+requires-python = '>=3.9'
+classifiers = [
+	'Programming Language :: Python :: 3',
+	'Operating System :: OS Independent'
+]
+keywords = ['tanglepy-rs', 'tanglepy', 'rust', 'transpiler']
+dependencies = []
+
+[project.urls]
+Repository = 'https://github.com/artelephantb/tanglepy-rs'
+Issues = 'https://github.com/artelephantb/tanglepy-rs/issues'
