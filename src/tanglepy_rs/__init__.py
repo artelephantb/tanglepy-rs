@@ -1,4 +1,5 @@
 import ast
+from tanglepy_rs import rsgen
 
 
 class TangleError(Exception):
@@ -121,21 +122,21 @@ class TanglepyRs:
 
 
 	def visit_expr_stmt(self, expr: ast.Expr) -> str:
-		return self.evaluate(expr.value) + ';'
+		return rsgen.expr_stmt(self.evaluate(expr.value))
 
 	def visit_assign_stmt(self, assign: ast.Assign) -> str:
 		# Assume one target (not x, y, z = (0, true, 'hi')), and ignore ctx
 		target = assign.targets[0].id
 		value = self.evaluate(assign.value)
 
-		return 'let mut ' + target + '=' + value + ';'
+		return rsgen.dec_var(target, value)
 
 	def visit_aug_assign_stmt(self, stmt: ast.AugAssign) -> str:
 		target = self.evaluate(stmt.target)
 		op = self.visit_op(stmt.op)
 		value = self.evaluate(stmt.value)
 
-		return target + op + value
+		return rsgen.aug_var(target, op, value)
 
 	def visit_if_stmt(self, _if: ast.If) -> str:
 		test = self.evaluate(_if.test)
@@ -147,7 +148,7 @@ class TanglepyRs:
 		elif len(_if.orelse) != 0:
 			orelse = 'else{' + self.execute_block(_if.orelse) + '}'
 
-		return 'if ' + test + '{' + body + '}' + orelse
+		return rsgen.if_else(test, body, orelse=orelse)
 
 	def visit_function_def_stmt(self, fn: ast.FunctionDef) -> str:
 		name = fn.name
@@ -171,20 +172,20 @@ class TanglepyRs:
 		# Ignore type_params
 
 		# Add outside main function
-		self.funcs += 'pub fn ' + name + '(' + final_args + ')->' + returns + '{' + body + '}'
+		self.funcs += rsgen.dec_fn(name, final_args, returns, body)
 		return ''
 
 	def visit_return_stmt(self, ret: ast.Return) -> str:
-		return 'return ' + self.evaluate(ret.value)
+		return rsgen.ret(self.evaluate(ret.value))
 
 	def visit_while_stmt(self, stmt: ast.While) -> str:
 		test = self.evaluate(stmt.test)
 		body = self.execute_block(stmt.body)
 		# Ignore orelse
 
-		if test == 'true': return 'loop ' + '{' + body + '}'
+		if test == 'true': return rsgen.forever(body)
 
-		return 'while ' + test + '{' + body + '}'
+		return rsgen.while_loop(test, body)
 
 	def visit_import_stmt(self, stmt: ast.Import) -> str:
 		for alias in stmt.names: # Assume it to be an alias, ignore asname
@@ -204,6 +205,7 @@ class TanglepyRs:
 			return self.macros[calling](self, body, withitem.context_expr.args)
 		except KeyError:
 			raise TangleError('Unable to use with keyword using function: ' + calling)
+
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
 		# Ignore kind

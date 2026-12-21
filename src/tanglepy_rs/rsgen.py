@@ -1,0 +1,32 @@
+'''Helper functions for generating Rust code'''
+
+
+def expr_stmt(expr: str) -> str:
+	return expr + ';'
+
+def dec_var(target: str, value: str) -> str:
+	return 'let mut ' + target + '=' + value + ';'
+
+def aug_var(target: str, op: str, value: str) -> str:
+	return target + op + value
+
+def if_else(test: str, body: str, orelse='') -> str:
+	return 'if ' + test + '{' + body + '}' + orelse
+
+def dec_fn(
+	name: str,
+	params: str,
+	returns: str,
+	body: str,
+	is_public=True
+) -> str:
+	return ('pub ' if is_public else '') + 'fn ' + name + '(' + params + ')->' + returns + '{' + body + '}'
+
+def ret(value: str) -> str:
+	return 'return ' + value
+
+def forever(body: str) -> str:
+	return 'loop{' + body + '}'
+
+def while_loop(test: str, body: str) -> str:
+	return 'while ' + test + '{' + body + '}'
