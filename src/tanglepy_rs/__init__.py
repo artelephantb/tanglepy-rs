@@ -60,6 +60,8 @@ class TanglepyRs:
 
 	def get_type_str(self, thing: object) -> str:
 		match thing:
+			case bool():
+				return 'bool'
 			case int():
 				return 'int'
 			case float():
