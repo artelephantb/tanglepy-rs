@@ -3,9 +3,7 @@ import ast
 from tanglepy_rs.scope import Scope
 from tanglepy_rs import rsgen
 
-
-class TangleError(Exception):
-	pass
+from tanglepy_rs.error import TangleError, TangleNotImplemented
 
 
 class TanglepyRs:
@@ -88,7 +86,7 @@ class TanglepyRs:
 			case ast.Eq():
 				return '=='
 			case _:
-				raise TangleError('Comparative operator not implemented: ' + str(type(cmpop)))
+				raise TangleNotImplemented('Comparative operator not implemented: ' + str(type(cmpop)))
 
 
 	def execute(self, stmt: ast.stmt) -> str:
@@ -112,7 +110,7 @@ class TanglepyRs:
 			case ast.With():
 				return self.visit_with_stmt(stmt)
 			case _:
-				raise TangleError('Stmt not implemented: ' + str(type(stmt)))
+				raise TangleNotImplemented('Stmt not implemented: ' + str(type(stmt)))
 
 	def execute_block(self, stmts: list) -> str:
 		final = ''
@@ -135,7 +133,7 @@ class TanglepyRs:
 			case ast.Call():
 				return self.visit_call_expr(expr)
 			case _:
-				raise TangleError('Expr not implemented: ' + str(type(expr)))
+				raise TangleNotImplemented('Expr not implemented: ' + str(type(expr)))
 
 	def predict_expr_type(self, expr: ast.Expr) -> str:
 		match expr:
@@ -152,7 +150,7 @@ class TanglepyRs:
 			case ast.Call():
 				return self.visit_call_expr_typing(expr)
 			case _:
-				raise TangleError('Expr typing not implemented: ' + str(type(expr)))
+				raise TangleNotImplemented('Expr typing not implemented: ' + str(type(expr)))
 
 
 	def visit_expr_stmt(self, expr: ast.Expr) -> str:
@@ -261,7 +259,7 @@ class TanglepyRs:
 			case str():
 				return '"' + constant.value + '".to_string()'
 			case _:
-				raise TangleError('Constant type not implemented: ' + str(type(constant.value)))
+				raise TangleNotImplemented('Constant type not implemented: ' + str(type(constant.value)))
 
 	def visit_attribute_expr(self, expr: ast.Attribute) -> str:
 		value = self.evaluate(expr.value)
@@ -289,7 +287,7 @@ class TanglepyRs:
 			case ast.Mod():
 				return left + '%' + right
 			case _:
-				raise TangleError('Invalid binary opperation: ' + str(type(binary.op)))
+				raise TangleNotImplemented('Binary opperation not implemented: ' + str(type(binary.op)))
 
 	def visit_compare_expr(self, compare: ast.Compare) -> str:
 		left = self.evaluate(compare.left)
