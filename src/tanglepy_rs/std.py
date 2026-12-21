@@ -1,3 +1,6 @@
+'''Standard stuff like print()'''
+
+
 from tanglepy_rs import TanglepyRs
 import ast
 
