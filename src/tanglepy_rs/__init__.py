@@ -254,6 +254,8 @@ class TanglepyRs:
 				return 'true' if constant.value else 'false'
 			case int():
 				return str(constant.value)
+			case float():
+				return str(constant.value)
 			case str():
 				return '"' + constant.value + '".to_string()'
 			case _:
