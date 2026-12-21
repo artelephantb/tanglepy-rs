@@ -6,7 +6,7 @@ class TangleError(Exception):
 
 
 class TanglepyRs:
-	def __init__(self, source: str, main_header='fn main(){'):
+	def __init__(self, source: str, main_header='pub fn main(){'):
 		self.source = source
 		self.main_header = main_header
 
@@ -104,6 +104,8 @@ class TanglepyRs:
 		match expr:
 			case ast.Constant():
 				return self.visit_constant_expr(expr)
+			case ast.Attribute():
+				return self.visit_attribute_expr(expr)
 			case ast.Name():
 				return self.visit_name_expr(expr)
 			case ast.BinOp():
@@ -167,7 +169,7 @@ class TanglepyRs:
 		# Ignore type_params
 
 		# Add outside main function
-		self.funcs += 'fn ' + name + '(' + final_args + ')->' + returns + '{' + body + '}'
+		self.funcs += 'pub fn ' + name + '(' + final_args + ')->' + returns + '{' + body + '}'
 		return ''
 
 	def visit_return_stmt(self, ret: ast.Return) -> str:
@@ -200,6 +202,12 @@ class TanglepyRs:
 				return '"' + constant.value + '".to_string()'
 			case _:
 				raise TangleError('Constant type not implemented: ' + str(type(constant.value)))
+
+	def visit_attribute_expr(self, expr: ast.Attribute) -> str:
+		value = self.evaluate(expr.value)
+		attr = expr.attr
+
+		return value + '::' + attr
 
 	def visit_name_expr(self, name: ast.Name) -> str:
 		# Ignore ctx

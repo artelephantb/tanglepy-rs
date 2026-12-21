@@ -18,10 +18,15 @@ while idx < 8 + 1:
 
 source_main = '''
 import fib
+
+fib.main()
 '''
 
 
-os.mkdir('out')
+try:
+	os.mkdir('out')
+except FileExistsError:
+	pass
 
 
 main_tangle = TanglepyRs(source_main)
