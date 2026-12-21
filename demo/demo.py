@@ -10,20 +10,21 @@ def fib(n: int) -> int:
 		return n
 	return fib(n - 1) + fib(n - 2)
 
-max = 8
-increment = 1
-max = max + increment # Shadow max var
+def get_common_max() -> int:
+	max = 8
+	increment = 1
+	max = max + increment # Shadow max var
 
-idx = 0
-while idx < max:
-	print(fib(idx))
-	idx += 1
+	return max
 '''
 
 source_main = '''
 import fib
 
-fib.main()
+idx = 0
+while idx < fib.get_common_max():
+	print(fib.fib(idx))
+	idx += 1
 '''
 
 
