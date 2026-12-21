@@ -38,3 +38,5 @@ fib_tangle = TanglepyRs(fib_file)
 import_std(fib_tangle)
 with open('out/fib.rs', 'w') as file:
 	file.write(fib_tangle.transpile())
+
+print('Created files in /out')
