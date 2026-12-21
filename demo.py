@@ -1,8 +1,10 @@
 from tanglepyrs import TanglepyRs
 from std import import_std
 
+from vfs import VFs
 
-source = '''
+
+fib_file = '''
 def fib(n: int) -> int:
 	if n <= 1:
 		return n
@@ -14,8 +16,16 @@ while idx < 8 + 1:
 	idx += 1
 '''
 
+source_main = '''
+import fib
+'''
 
-tangle = TanglepyRs(source)
+
+vfs = VFs(source_main)
+vfs.create_file('fib.py', fib_file)
+
+
+tangle = TanglepyRs(vfs)
 import_std(tangle)
 with open('out.rs', 'w') as file:
 	file.write(tangle.transpile())

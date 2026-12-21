@@ -1,13 +1,15 @@
 import ast
 
+from vfs import VFs
+
 
 class TangleError(Exception):
 	pass
 
 
 class TanglepyRs:
-	def __init__(self, source: str, main_header='fn main(){'):
-		self.source = source
+	def __init__(self, vfs: VFs, main_header='fn main(){'):
+		self.vfs = vfs
 		self.main_header = main_header
 
 		self.imports = ''
@@ -23,7 +25,7 @@ class TanglepyRs:
 		self.types[name] = into
 
 	def transpile(self) -> str:
-		tree = ast.parse(self.source)
+		tree = ast.parse(self.vfs.read_file('__main__.py'))
  
 		main = self.main_header
 		for stmt in tree.body:
