@@ -3,7 +3,7 @@ class VFs:
 
 	def __init__(self, main_content: str) -> None:
 		self.bucket = {
-			'__main__.py': main_content
+			'__main__': main_content
 		}
 
 	def create_file(self, path: str, content: str) -> None:

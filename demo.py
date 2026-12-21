@@ -22,7 +22,7 @@ import fib
 
 
 vfs = VFs(source_main)
-vfs.create_file('fib.py', fib_file)
+vfs.create_file('fib', fib_file)
 
 
 tangle = TanglepyRs(vfs)

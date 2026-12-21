@@ -25,7 +25,7 @@ class TanglepyRs:
 		self.types[name] = into
 
 	def transpile(self) -> str:
-		tree = ast.parse(self.vfs.read_file('__main__.py'))
+		tree = ast.parse(self.vfs.read_file('__main__'))
  
 		main = self.main_header
 		for stmt in tree.body:
@@ -91,6 +91,8 @@ class TanglepyRs:
 				return self.visit_return_stmt(stmt)
 			case ast.While():
 				return self.visit_while_stmt(stmt)
+			case ast.Import():
+				return self.visit_import_stmt(stmt)
 			case _:
 				raise TangleError('Stmt not implemented: ' + str(type(stmt)))
 
@@ -181,6 +183,12 @@ class TanglepyRs:
 		if test == 'true': return 'loop ' + '{' + body + '}'
 
 		return 'while ' + test + '{' + body + '}'
+
+	def visit_import_stmt(self, stmt: ast.Import) -> str:
+		for alias in stmt.names: # Assume it to be an alias, ignore asname
+			self.imports += 'mod ' + alias.name.replace('.', '::') + ';' # Assume it to be local
+
+		return ''
 
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
