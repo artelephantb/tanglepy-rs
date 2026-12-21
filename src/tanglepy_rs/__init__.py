@@ -1,4 +1,6 @@
 import ast
+
+from tanglepy_rs.scope import Scope
 from tanglepy_rs import rsgen
 
 
@@ -11,11 +13,14 @@ class TanglepyRs:
 		self.source = source
 		self.main_header = main_header
 
+		self.macros = {}
+		self.types = {}
+
 		self.imports = ''
 		self.funcs = ''
 
-		self.macros = {}
-		self.types = {}
+		self.scope_stack = []
+		self.scope = Scope()
 
 	def register_macro(self, name: str, func: object) -> None:
 		self.macros[name] = func
@@ -51,6 +56,16 @@ class TanglepyRs:
 			return self.types[name.id]
 		except KeyError:
 			return name
+
+
+	def get_type_str(self, thing: object) -> str:
+		match thing:
+			case int():
+				return 'int'
+			case float():
+				return 'float'
+			case str():
+				return 'str'
 
 
 	def visit_op(self, op: ast.operator) -> str:
@@ -120,21 +135,46 @@ class TanglepyRs:
 			case _:
 				raise TangleError('Expr not implemented: ' + str(type(expr)))
 
+	def predict_expr_type(self, expr: ast.Expr) -> str:
+		match expr:
+			case ast.Constant():
+				return self.visit_constant_expr_typing(expr)
+			case ast.Attribute():
+				return self.visit_attribute_expr_typing(expr)
+			case ast.Name():
+				return self.visit_name_expr_typing(expr)
+			case ast.BinOp():
+				return self.visit_binary_expr_typing(expr)
+			case ast.Compare():
+				return self.visit_compare_expr_typing(expr)
+			case ast.Call():
+				return self.visit_call_expr_typing(expr)
+			case _:
+				raise TangleError('Expr typing not implemented: ' + str(type(expr)))
+
 
 	def visit_expr_stmt(self, expr: ast.Expr) -> str:
 		return rsgen.expr_stmt(self.evaluate(expr.value))
 
-	def visit_assign_stmt(self, assign: ast.Assign) -> str:
+	def visit_assign_stmt(self, stmt: ast.Assign) -> str:
 		# Assume one target (not x, y, z = (0, true, 'hi')), and ignore ctx
-		target = assign.targets[0].id
-		value = self.evaluate(assign.value)
+		target = stmt.targets[0].id
+		value = self.evaluate(stmt.value)
 
-		return rsgen.dec_var(target, value)
+		type = self.predict_expr_type(stmt.value)
+		self.scope.init_var(target, type)
+
+		return rsgen.dec_var(target, self.types[type], value)
 
 	def visit_aug_assign_stmt(self, stmt: ast.AugAssign) -> str:
 		target = self.evaluate(stmt.target)
 		op = self.visit_op(stmt.op)
 		value = self.evaluate(stmt.value)
+
+		type = self.predict_expr_type(stmt.value)
+		target_type = self.scope.get_var_type(target)
+		if target_type != type:
+			raise TangleError('Unable to assign ' + str(type) + ' to ' + target_type)
 
 		return rsgen.aug_var(target, op, value)
 
@@ -256,3 +296,34 @@ class TanglepyRs:
 	def visit_call_expr(self, call: ast.Call) -> str:
 		calling = self.evaluate(call.func)
 		return self.try_macro(calling, call.args)
+
+
+	def visit_constant_expr_typing(self, constant: ast.Constant) -> str:
+		return self.get_type_str(constant.value)
+
+	def visit_attribute_expr_typing(self, expr: ast.Attribute) -> str:
+		return self.predict_expr_type(expr.value)
+
+	def visit_name_expr_typing(self, name: ast.Name) -> str:
+		return self.get_type_str(name.id)
+
+	def visit_binary_expr_typing(self, binary: ast.BinOp) -> str:
+		left = self.predict_expr_type(binary.left)
+		right = self.predict_expr_type(binary.right)
+
+		if left != right:
+			raise TangleError('Can\'t combine types: ' + str(left) + ' to ' + str(right))
+
+		return left
+
+	def visit_compare_expr_typing(self, compare: ast.Compare) -> str:
+		left = self.predict_expr_type(compare.left)
+		to = self.predict_expr_type(compare.comparators[0]) # Only use index 0
+
+		if left != right:
+			raise TangleError('Can\'t combine types: ' + str(left) + ' to ' + str(right))
+
+		return left
+
+	def visit_call_expr_typing(self, call: ast.Call) -> str:
+		return 'callable'

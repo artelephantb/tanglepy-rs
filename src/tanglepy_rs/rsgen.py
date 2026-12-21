@@ -4,8 +4,8 @@
 def expr_stmt(expr: str) -> str:
 	return expr + ';'
 
-def dec_var(target: str, value: str) -> str:
-	return 'let mut ' + target + '=' + value + ';'
+def dec_var(target: str, type: str, value: str) -> str:
+	return 'let mut ' + target + ':' + type + '=' + value + ';'
 
 def aug_var(target: str, op: str, value: str) -> str:
 	return target + op + value
