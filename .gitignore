@@ -170,4 +170,4 @@ cython_debug/
 .DS_Store
 
 # Tanglepy rs
-out.rs
+out/

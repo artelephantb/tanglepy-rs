@@ -1,7 +1,7 @@
 from tanglepyrs import TanglepyRs
 from std import import_std
 
-from vfs import VFs
+import os
 
 
 fib_file = '''
@@ -21,11 +21,15 @@ import fib
 '''
 
 
-vfs = VFs(source_main)
-vfs.create_file('fib', fib_file)
+os.mkdir('out')
 
 
-tangle = TanglepyRs(vfs)
-import_std(tangle)
-with open('out.rs', 'w') as file:
-	file.write(tangle.transpile())
+main_tangle = TanglepyRs(source_main)
+import_std(main_tangle)
+with open('out/main.rs', 'w') as file:
+	file.write(main_tangle.transpile())
+
+fib_tangle = TanglepyRs(fib_file)
+import_std(fib_tangle)
+with open('out/fib.rs', 'w') as file:
+	file.write(fib_tangle.transpile())
