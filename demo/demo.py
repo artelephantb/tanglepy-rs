@@ -12,7 +12,7 @@ def fib(n: int) -> int:
 
 max = 8
 increment = 1
-max = max + increment
+max = max + increment # Shadow max var
 
 idx = 0
 while idx < max:
