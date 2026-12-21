@@ -331,3 +331,10 @@ class TanglepyRs:
 
 	def visit_call_expr_typing(self, call: ast.Call) -> str:
 		return 'callable'
+
+
+if __name__ == '__main__':
+	import sys
+	from tanglepy_rs.cli import main
+
+	sys.exit(main())

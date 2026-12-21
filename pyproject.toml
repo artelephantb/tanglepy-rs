@@ -20,6 +20,9 @@ classifiers = [
 keywords = ['tanglepy-rs', 'tanglepy', 'rust', 'transpiler']
 dependencies = []
 
+[project.scripts]
+tprs = 'tanglepy_rs.cli:main'
+
 [project.urls]
 Repository = 'https://github.com/artelephantb/tanglepy-rs'
 Issues = 'https://github.com/artelephantb/tanglepy-rs/issues'
