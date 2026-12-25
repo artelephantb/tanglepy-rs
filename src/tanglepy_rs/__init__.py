@@ -97,10 +97,14 @@ class TanglepyRs:
 				return self.visit_assign_stmt(stmt)
 			case ast.AugAssign():
 				return self.visit_aug_assign_stmt(stmt)
+			case ast.AnnAssign():
+				return self.visit_ann_assign_stmt(stmt)
 			case ast.If():
 				return self.visit_if_stmt(stmt)
 			case ast.FunctionDef():
 				return self.visit_function_def_stmt(stmt)
+			case ast.ClassDef():
+				return self.visit_class_def_stmt(stmt)
 			case ast.Return():
 				return self.visit_return_stmt(stmt)
 			case ast.While():
@@ -178,6 +182,15 @@ class TanglepyRs:
 
 		return rsgen.aug_var(target, op, value)
 
+	def visit_ann_assign_stmt(self, stmt: ast.AnnAssign) -> str:
+		print(stmt)
+		target = self.evaluate(stmt.target)
+		annotation = self.evaluate(stmt.annotation)
+		# Ignore value
+		# Ignore simple
+
+		return rsgen.dec_var(target, annotation)
+
 	def visit_if_stmt(self, _if: ast.If) -> str:
 		test = self.evaluate(_if.test)
 		body = self.execute_block(_if.body)
@@ -213,6 +226,20 @@ class TanglepyRs:
 
 		# Add outside main function
 		self.funcs += rsgen.dec_fn(name, final_args, returns, body)
+		return ''
+
+	def visit_class_def_stmt(self, stmt: ast.ClassDef) -> str:
+		name = stmt.name
+		# Ignore bases
+		# Ignore keywords
+		# Require AnnAssign for body
+		items = ''
+		for assign in stmt.body:
+			items += self.evaluate(assign.target) + ':' + self.try_type(assign.annotation) + ','
+		# Ignore decorator_list
+		# Ignore type_params
+
+		self.funcs += rsgen.struct(name, items)
 		return ''
 
 	def visit_return_stmt(self, ret: ast.Return) -> str:

@@ -19,11 +19,11 @@ def import_std(tangle: TanglepyRs) -> None:
 	tangle.register_type('float16', 'f16') # Fine-control
 	tangle.register_type('float32', 'f32') # Fine-control
 
-	tangle.register_type('unsigned', 'u64') # Fine-control
-	tangle.register_type('unsigned8', 'u8') # Fine-control
-	tangle.register_type('unsigned16', 'u16') # Fine-control
-	tangle.register_type('unsigned32', 'u32') # Fine-control
-	tangle.register_type('unsigned128', 'u128') # Fine-control
+	tangle.register_type('uint', 'u64') # Fine-control
+	tangle.register_type('uint8', 'u8') # Fine-control
+	tangle.register_type('uint16', 'u16') # Fine-control
+	tangle.register_type('uint32', 'u32') # Fine-control
+	tangle.register_type('uint128', 'u128') # Fine-control
 
 	tangle.register_type('str', 'String')
 

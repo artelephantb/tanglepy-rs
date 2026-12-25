@@ -4,8 +4,10 @@
 def expr_stmt(expr: str) -> str:
 	return expr + ';'
 
-def dec_var(target: str, type: str, value: str) -> str:
-	return 'let mut ' + target + ':' + type + '=' + value + ';'
+def dec_var(target: str, type: str, value=None) -> str:
+	if value:
+		return 'let mut ' + target + ':' + type + '=' + value + ';'
+	return 'let mut ' + target + ':' + type + ';'
 
 def aug_var(target: str, op: str, value: str) -> str:
 	return target + op + value
@@ -30,3 +32,6 @@ def forever(body: str) -> str:
 
 def while_loop(test: str, body: str) -> str:
 	return 'while ' + test + '{' + body + '}'
+
+def struct(name: str, items: str) -> str:
+	return 'struct{' + items + '}'
