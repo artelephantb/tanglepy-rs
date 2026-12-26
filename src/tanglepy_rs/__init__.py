@@ -219,7 +219,7 @@ class TanglepyRs:
 		# Ignore simple
 
 		type = self.predict_expr_type(stmt.value)
-		self.scope.init_var(target, type)
+		self.scope.init_var(target, annotation)
 
 		return rsgen.dec_var(target, annotation, value)
 
@@ -341,10 +341,19 @@ class TanglepyRs:
 				raise TangleNotImplemented(self.line, 'Constant type not implemented: ' + str(type(constant.value)))
 
 	def visit_attribute_expr(self, expr: ast.Attribute) -> str:
-		value = self.evaluate(expr.value)
+		use_period = True
+
+		on = self.evaluate(expr.value)
+		on_type = self.scope.get_var_type(on)
+		if on_type == 'tpyrs.class' or on_type == 'tpyrs.import':
+			use_period = False
+
 		attr = expr.attr
 
-		return value + '::' + attr
+		if use_period:
+			return on + '.' + attr
+		else:
+			return on + '::' + attr
 
 	def visit_name_expr(self, name: ast.Name) -> str:
 		if type(name.ctx) == ast.Load:

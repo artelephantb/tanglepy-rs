@@ -18,6 +18,12 @@ grandma: Person = Person('Grandma', 82)
 grandpa: Person = Person('Grandpa', 82)
 
 position: Vec3 = Vec3(10.2, 12.1, 8.5)
+
+print(grandma.age)
+print(grandpa.name)
+print(position.x)
+print(position.y)
+print(position.z)
 '''
 
 
