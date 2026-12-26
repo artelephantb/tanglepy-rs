@@ -38,6 +38,15 @@ class TanglepyRs:
 		return self.imports + self.funcs + main
 
 
+	def open_scope(self) -> None:
+		new_scope = self.scope.clone()
+		self.scope_stack.append(self.scope)
+		self.scope = new_scope
+
+	def close_scope(self) -> None:
+		self.scope = self.scope_stack.pop()
+
+
 	def try_macro(self, name: str, args: list) -> str:
 		try:
 			return self.macros[name](self, args)
@@ -190,21 +199,28 @@ class TanglepyRs:
 			value = self.evaluate(stmt.value)
 		# Ignore simple
 
+		type = self.predict_expr_type(stmt.value)
+		self.scope.init_var(target, type)
+
 		return rsgen.dec_var(target, annotation, value)
 
-	def visit_if_stmt(self, _if: ast.If) -> str:
-		test = self.evaluate(_if.test)
-		body = self.execute_block(_if.body)
+	def visit_if_stmt(self, stmt: ast.If) -> str:
+		test_type = self.predict_expr_type(stmt.test)
+
+		test = self.evaluate(stmt.test)
+		body = self.execute_block(stmt.body)
 
 		orelse = ''
-		if len(_if.orelse) == 1 and type(_if.orelse[0]) == ast.If:
-			orelse = 'else ' + self.execute(_if.orelse[0])
-		elif len(_if.orelse) != 0:
-			orelse = 'else{' + self.execute_block(_if.orelse) + '}'
+		if len(stmt.orelse) == 1 and type(stmt.orelse[0]) == ast.If:
+			orelse = 'else ' + self.execute(stmt.orelse[0])
+		elif len(stmt.orelse) != 0:
+			orelse = 'else{' + self.execute_block(stmt.orelse) + '}'
 
 		return rsgen.if_else(test, body, orelse=orelse)
 
 	def visit_function_def_stmt(self, fn: ast.FunctionDef) -> str:
+		self.open_scope()
+
 		name = fn.name
 
 		# Ignore a lot of things in args.arguments: posonlyargs, arg.type_comment, vararg, kwonlyargs, kw_defaults, kwarg, defaults]
@@ -217,9 +233,12 @@ class TanglepyRs:
 			if idx < len(fn.args.args) - 1:
 				final_args += ','
 
+			self.scope.init_var(arg_name, self.evaluate(arg_type))
 			final_args += arg_name + ':' + self.try_type(arg_type)
 
+		
 		body = self.execute_block(fn.body)
+
 		# Ignore decorator_list
 		returns = self.try_type(fn.returns) # Require return
 		# Ignore type_comment
@@ -227,9 +246,12 @@ class TanglepyRs:
 
 		# Add outside main function
 		self.funcs += rsgen.dec_fn(name, final_args, returns, body)
+
+		self.close_scope()
 		return ''
 
 	def visit_class_def_stmt(self, stmt: ast.ClassDef) -> str:
+		self.open_scope()
 		name = stmt.name
 		# Ignore bases
 		# Ignore keywords
@@ -241,6 +263,7 @@ class TanglepyRs:
 		# Ignore type_params
 
 		self.funcs += rsgen.struct(name, items)
+		self.close_scope()
 		return ''
 
 	def visit_return_stmt(self, ret: ast.Return) -> str:
@@ -300,6 +323,8 @@ class TanglepyRs:
 		return name.id
 
 	def visit_binary_expr(self, binary: ast.BinOp) -> str:
+		binary_type = self.predict_expr_type(binary)
+
 		left = self.evaluate(binary.left)
 		right = self.evaluate(binary.right)
 
@@ -350,7 +375,7 @@ class TanglepyRs:
 		left = self.predict_expr_type(compare.left)
 		to = self.predict_expr_type(compare.comparators[0]) # Only use index 0
 
-		if left != right:
+		if left != to:
 			raise TangleError('Can\'t combine types: ' + str(left) + ' to ' + str(right))
 
 		return left
