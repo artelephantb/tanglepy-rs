@@ -50,23 +50,24 @@ class TanglepyRs:
 		'''Tries converting Python type to Rust type, raises error if none'''
 		return self.scope.get_var_expect_type(self.line, type, 'tpyrs.type_into')
 
-	def try_macro(self, name: str, args: list) -> str: # TODO
+	def try_macro(self, name: str, args: list) -> str:
+		'''Tries running a macro, or builds a function if not macro'''
 		try:
-			return self.scope.get_var_expect_type(self.line, name, 'tpyrs.macro')(self, args)
+			type = self.scope.get_var_type(name)
 		except KeyError:
+			raise TangleError(self.line, 'Function does not exist: ' + name)
+
+		if type == 'tpyrs.macro':
+			return self.scope.get_var_value(name)(self, args)
+		elif type == 'tpyrs.function':
 			arg_str = ''
 			for idx, arg in enumerate(args):
 				arg_str += self.evaluate(arg)
 				if idx < len(args) - 1:
 					arg_str += ','
 			return name + '(' + arg_str + ')'
-		except TangleError:
-			arg_str = ''
-			for idx, arg in enumerate(args):
-				arg_str += self.evaluate(arg)
-				if idx < len(args) - 1:
-					arg_str += ','
-			return name + '(' + arg_str + ')'
+
+		raise TangleError(self.line, 'Is not function or macro: ' + type)
 
 
 	def get_type_str(self, thing: object) -> str:
