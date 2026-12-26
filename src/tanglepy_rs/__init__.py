@@ -183,13 +183,14 @@ class TanglepyRs:
 		return rsgen.aug_var(target, op, value)
 
 	def visit_ann_assign_stmt(self, stmt: ast.AnnAssign) -> str:
-		print(stmt)
 		target = self.evaluate(stmt.target)
 		annotation = self.evaluate(stmt.annotation)
-		# Ignore value
+		value = None
+		if stmt.value:
+			value = self.evaluate(stmt.value)
 		# Ignore simple
 
-		return rsgen.dec_var(target, annotation)
+		return rsgen.dec_var(target, annotation, value)
 
 	def visit_if_stmt(self, _if: ast.If) -> str:
 		test = self.evaluate(_if.test)

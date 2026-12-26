@@ -14,10 +14,10 @@ class Person:
 	name: str
 	age: uint8
 
-#grandma = Person('Grandma', 82)
-#grandpa = Person('Grandpa', 82)
+grandma: Person = Person('Grandma', 82)
+grandpa: Person = Person('Grandpa', 82)
 
-#position = Vec3(10.2, 12.1, 8.5)
+position: Vec3 = Vec3(10.2, 12.1, 8.5)
 '''
 
 

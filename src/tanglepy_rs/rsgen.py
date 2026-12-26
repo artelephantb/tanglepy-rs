@@ -34,4 +34,4 @@ def while_loop(test: str, body: str) -> str:
 	return 'while ' + test + '{' + body + '}'
 
 def struct(name: str, items: str) -> str:
-	return 'struct{' + items + '}'
+	return 'struct ' + name + '{' + items + '}'
