@@ -25,6 +25,11 @@ class TanglepyRs:
 	def register_type_into(self, name: str, into: str) -> None:
 		self.scope.init_var(name, 'tpyrs.type_into', into)
 
+	def import_exports(self, import_name: str, exports: Scope) -> None:
+		for var_key in exports.vars:
+			type, value = exports.vars[var_key]
+			self.scope.init_var(import_name + '::' + var_key, type, value)
+
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
  

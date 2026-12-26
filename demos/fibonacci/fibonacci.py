@@ -34,14 +34,15 @@ except FileExistsError:
 	pass
 
 
-main_tangle = TanglepyRs(source_main)
-import_std(main_tangle)
-with open('out/main.rs', 'w') as file:
-	file.write(main_tangle.transpile())
-
 fib_tangle = TanglepyRs(fib_file)
 import_std(fib_tangle)
 with open('out/fib.rs', 'w') as file:
 	file.write(fib_tangle.transpile())
+
+main_tangle = TanglepyRs(source_main)
+main_tangle.import_exports('fib', fib_tangle.scope)
+import_std(main_tangle)
+with open('out/main.rs', 'w') as file:
+	file.write(main_tangle.transpile())
 
 print('Created files in /out')
