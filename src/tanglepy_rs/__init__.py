@@ -13,6 +13,7 @@ class TanglepyRs:
 
 		self.imports = ''
 		self.funcs = ''
+		self.preplacement = ''
 
 		self.scope_stack = []
 		self.scope = Scope()
@@ -39,7 +40,7 @@ class TanglepyRs:
 
 		main += '}'
 
-		return self.imports + self.funcs + main
+		return self.imports + self.funcs + self.preplacement + main
 
 
 	def open_scope(self) -> None:
@@ -329,6 +330,7 @@ class TanglepyRs:
 
 	def visit_match_stmt(self, stmt: ast.Match) -> str:
 		subject = self.evaluate(stmt.subject)
+		subject_get_type_str = False
 		cases = ''
 		for case in stmt.cases:
 			match case.pattern:
@@ -340,10 +342,16 @@ class TanglepyRs:
 					# Ignore guard
 				case ast.MatchAs(): # Assume to be 'case _'
 					cases += rsgen.match_case('_', self.execute_block(case.body))
+				case ast.MatchClass(): # Ignore patterns, kwd_attrs, kwd_patterns, guard
+					cases += rsgen.match_case(
+						'"' + self.convert_type(self.evaluate(case.pattern.cls)) + '"',
+						self.execute_block(case.body)
+					)
+					subject_get_type_str = True
 				case _:
 					raise TangleNotImplemented(self.line, 'Match case pattern not implemented: ' + str(type(case.pattern)))
 
-		return rsgen.match_dec(subject, cases)
+		return rsgen.match_dec(subject, cases, subject_get_type_str=subject_get_type_str)
 
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:

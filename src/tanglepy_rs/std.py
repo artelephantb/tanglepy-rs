@@ -1,7 +1,7 @@
 '''Standard stuff like print()'''
 
 
-from tanglepy_rs import TanglepyRs
+from tanglepy_rs import TanglepyRs, rsgen
 import ast
 
 
@@ -52,3 +52,39 @@ def print_macro(tangle: TanglepyRs, args: list) -> str:
 
 def open_macro(tangle: TanglepyRs, body: str, args: list) -> str:
 	raise Warning('Open function is not implemented')
+
+
+def _get_type_str_for(_for: str) -> str:
+	return rsgen.impl_for('GetTypeStr', _for,
+		rsgen.dec_fn('get_type_str', '&self', '&\'static str', body='"' + _for + '"', is_public=False)
+	)
+
+def import_get_type(tangle: TanglepyRs) -> None:
+	tangle.preplacement += rsgen.trait('GetTypeStr',
+		rsgen.dec_fn('get_type_str', '&self', '&\'static str', is_public=False) + ';'
+	)
+
+	tangle.preplacement += _get_type_str_for('i64')
+	tangle.preplacement += _get_type_str_for('i8')
+	tangle.preplacement += _get_type_str_for('i16')
+	tangle.preplacement += _get_type_str_for('i32')
+	tangle.preplacement += _get_type_str_for('i128')
+
+	tangle.preplacement += _get_type_str_for('f64')
+	tangle.preplacement += _get_type_str_for('f16')
+	tangle.preplacement += _get_type_str_for('f32')
+
+	tangle.preplacement += _get_type_str_for('u64')
+	tangle.preplacement += _get_type_str_for('u8')
+	tangle.preplacement += _get_type_str_for('u16')
+	tangle.preplacement += _get_type_str_for('u32')
+	tangle.preplacement += _get_type_str_for('u128')
+
+	tangle.preplacement += _get_type_str_for('String')
+
+	tangle.preplacement += _get_type_str_for('bool')
+
+	tangle.register_macro('get_type_str', get_type_str_macro)
+
+def get_type_str_macro(tangle: TanglepyRs, args: list) -> str:
+	return args[0] + '.get_type_str()'

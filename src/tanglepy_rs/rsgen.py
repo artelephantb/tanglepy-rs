@@ -19,10 +19,13 @@ def dec_fn(
 	name: str,
 	params: str,
 	returns: str,
-	body: str,
-	is_public=True
+	body = None,
+	is_public = True
 ) -> str:
-	return ('pub ' if is_public else '') + 'fn ' + name + '(' + params + ')->' + returns + '{' + body + '}'
+	body_final = ''
+	if body != None:
+		body_final = '{' + body + '}'
+	return ('pub ' if is_public else '') + 'fn ' + name + '(' + params + ')->' + returns + body_final
 
 def ret(value: str) -> str:
 	return 'return ' + value
@@ -39,8 +42,14 @@ def struct(name: str, items: str) -> str:
 def impl(name: str, body: str) -> str:
 	return 'impl ' + name + '{' + body + '}'
 
-def match_dec(subject: str, cases: str) -> str:
-	return 'match ' + subject + '{' + cases + '}'
+def impl_for(of: str, _for: str, body: str) -> str:
+	return 'impl ' + of + ' for ' + _for + '{' + body + '}'
+
+def trait(name: str, body: str) -> str:
+	return 'trait ' + name + '{' + body + '}'
+
+def match_dec(subject: str, cases: str, subject_get_type_str=False) -> str:
+	return 'match ' + subject + ('.get_type_str()' if subject_get_type_str else '') + '{' + cases + '}'
 
 def match_case(to: str, body: str) -> str:
 	return to + '=>{' + body + '}'
