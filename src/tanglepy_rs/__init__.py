@@ -71,6 +71,13 @@ class TanglepyRs:
 				if idx < len(args) - 1:
 					arg_str += ','
 			return name + '(' + arg_str + ')'
+		elif type == 'tpyrs.class': # Class(...) -> Class::new(...)
+			arg_str = ''
+			for idx, arg in enumerate(args):
+				arg_str += self.evaluate(arg)
+				if idx < len(args) - 1:
+					arg_str += ','
+			return name + '::new(' + arg_str + ')'
 
 		raise TangleError(self.line, 'Is not function or macro: ' + type)
 
@@ -264,8 +271,10 @@ class TanglepyRs:
 		return ''
 
 	def visit_class_def_stmt(self, stmt: ast.ClassDef) -> str:
-		self.open_scope()
 		name = stmt.name
+		self.scope.init_var(name, 'tpyrs.class', name)
+
+		self.open_scope()
 		# Ignore bases
 		# Ignore keywords
 		# Require AnnAssign for body
@@ -273,13 +282,14 @@ class TanglepyRs:
 		items = ''
 		for assign in stmt.body:
 			evaluated = self.evaluate(assign.target)
-			items_typed += evaluated + ':' + self.try_type(assign.annotation) + ','
+			items_typed += evaluated + ':' + self.convert_type(self.evaluate(assign.annotation)) + ','
 			items += evaluated + ','
 		# Ignore decorator_list
 		# Ignore type_params
 
 		self.funcs += rsgen.struct(name, items_typed)
 		self.funcs += rsgen.impl(name, 'fn new(' + items_typed + ')->Self{Self{' + items + '}}')
+
 		self.close_scope()
 		return ''
 
