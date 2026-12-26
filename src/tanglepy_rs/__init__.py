@@ -24,9 +24,11 @@ class TanglepyRs:
 
 	def register_macro(self, name: str, func: object) -> None:
 		self.macros[name] = func
+		self.scope.init_var(name, 'tpyrs.macro', func) # TODO
 
 	def register_type(self, name: str, into: str) -> None:
 		self.types[name] = into
+		self.scope.init_var(name, 'tpyrs.type_into', into) # TODO
 
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
@@ -175,7 +177,7 @@ class TanglepyRs:
 
 	def visit_assign_stmt(self, stmt: ast.Assign) -> str:
 		# Assume one target (not x, y, z = (0, true, 'hi')), and ignore ctx
-		target = stmt.targets[0].id
+		target = self.evaluate(stmt.targets[0])
 		value = self.evaluate(stmt.value)
 
 		type = self.predict_expr_type(stmt.value)
@@ -223,9 +225,11 @@ class TanglepyRs:
 		return rsgen.if_else(test, body, orelse=orelse)
 
 	def visit_function_def_stmt(self, fn: ast.FunctionDef) -> str:
-		self.open_scope()
-
 		name = fn.name
+		returns = self.try_type(fn.returns) # Require return
+		self.scope.init_var(name, 'tpyrs.function', value=returns)
+
+		self.open_scope()
 
 		# Ignore a lot of things in args.arguments: posonlyargs, arg.type_comment, vararg, kwonlyargs, kw_defaults, kwarg, defaults]
 		final_args = ''
@@ -244,7 +248,6 @@ class TanglepyRs:
 		body = self.execute_block(fn.body)
 
 		# Ignore decorator_list
-		returns = self.try_type(fn.returns) # Require return
 		# Ignore type_comment
 		# Ignore type_params
 
@@ -289,6 +292,7 @@ class TanglepyRs:
 	def visit_import_stmt(self, stmt: ast.Import) -> str:
 		for alias in stmt.names: # Assume it to be an alias, ignore asname
 			self.imports += 'mod ' + alias.name.replace('.', '::') + ';' # Assume it to be local
+			self.scope.init_var(alias.name.split('::')[-1], 'tpyrs.import')
 
 		return ''
 
@@ -327,6 +331,10 @@ class TanglepyRs:
 		return value + '::' + attr
 
 	def visit_name_expr(self, name: ast.Name) -> str:
+		if type(name.ctx) == ast.Load:
+			print(self.scope.vars)
+			print(self.scope.get_var_type(name.id))
+		print(name.ctx, name.id)
 		# Ignore ctx
 		return name.id
 

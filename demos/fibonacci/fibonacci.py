@@ -39,6 +39,8 @@ import_std(main_tangle)
 with open('out/main.rs', 'w') as file:
 	file.write(main_tangle.transpile())
 
+print('!')
+
 fib_tangle = TanglepyRs(fib_file)
 import_std(fib_tangle)
 with open('out/fib.rs', 'w') as file:
