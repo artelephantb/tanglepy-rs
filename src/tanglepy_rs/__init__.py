@@ -11,9 +11,6 @@ class TanglepyRs:
 		self.source = source
 		self.main_header = main_header
 
-		self.macros = {}
-		self.types = {}
-
 		self.imports = ''
 		self.funcs = ''
 
@@ -23,12 +20,10 @@ class TanglepyRs:
 		self.line: int
 
 	def register_macro(self, name: str, func: object) -> None:
-		self.macros[name] = func
-		self.scope.init_var(name, 'tpyrs.macro', func) # TODO
+		self.scope.init_var(name, 'tpyrs.macro', func)
 
-	def register_type(self, name: str, into: str) -> None:
-		self.types[name] = into
-		self.scope.init_var(name, 'tpyrs.type_into', into) # TODO
+	def register_type_into(self, name: str, into: str) -> None:
+		self.scope.init_var(name, 'tpyrs.type_into', into)
 
 	def transpile(self) -> str:
 		tree = ast.parse(self.source)
@@ -51,9 +46,9 @@ class TanglepyRs:
 		self.scope = self.scope_stack.pop()
 
 
-	def try_macro(self, name: str, args: list) -> str:
+	def try_macro(self, name: str, args: list) -> str: # TODO
 		try:
-			return self.macros[name](self, args)
+			return self.scope.get_var_expect_type(self.line, name, 'tpyrs.macro')(self, args)
 		except KeyError:
 			arg_str = ''
 			for idx, arg in enumerate(args):
@@ -61,12 +56,13 @@ class TanglepyRs:
 				if idx < len(args) - 1:
 					arg_str += ','
 			return name + '(' + arg_str + ')'
-
-	def try_type(self, name: ast.Name) -> str:
-		try:
-			return self.types[name.id]
-		except KeyError:
-			return name
+		except TangleError:
+			arg_str = ''
+			for idx, arg in enumerate(args):
+				arg_str += self.evaluate(arg)
+				if idx < len(args) - 1:
+					arg_str += ','
+			return name + '(' + arg_str + ')'
 
 
 	def get_type_str(self, thing: object) -> str:
@@ -183,7 +179,7 @@ class TanglepyRs:
 		type = self.predict_expr_type(stmt.value)
 		self.scope.init_var(target, type)
 
-		return rsgen.dec_var(target, self.types[type], value)
+		return rsgen.dec_var(target, self.scope.get_var_expect_type(self.line, type, 'tpyrs.type_into'), value)
 
 	def visit_aug_assign_stmt(self, stmt: ast.AugAssign) -> str:
 		target = self.evaluate(stmt.target)
@@ -226,7 +222,7 @@ class TanglepyRs:
 
 	def visit_function_def_stmt(self, fn: ast.FunctionDef) -> str:
 		name = fn.name
-		returns = self.try_type(fn.returns) # Require return
+		returns = self.scope.get_var_expect_type(self.line, self.evaluate(fn.returns), 'tpyrs.type_into') # Require return
 		self.scope.init_var(name, 'tpyrs.function', value=returns)
 
 		self.open_scope()
@@ -236,13 +232,13 @@ class TanglepyRs:
 		for idx, arg in enumerate(fn.args.args):
 			arg_name = arg.arg
 			# Require annotation
-			arg_type = arg.annotation
+			arg_type = self.evaluate(arg.annotation)
 
 			if idx < len(fn.args.args) - 1:
 				final_args += ','
 
-			self.scope.init_var(arg_name, self.evaluate(arg_type))
-			final_args += arg_name + ':' + self.try_type(arg_type)
+			final_args += arg_name + ':' + self.scope.get_var_expect_type(self.line, arg_type, 'tpyrs.type_into')
+			self.scope.init_var(arg_name, arg_type)
 
 		
 		body = self.execute_block(fn.body)
@@ -332,9 +328,10 @@ class TanglepyRs:
 
 	def visit_name_expr(self, name: ast.Name) -> str:
 		if type(name.ctx) == ast.Load:
-			print(self.scope.vars)
-			print(self.scope.get_var_type(name.id))
-		print(name.ctx, name.id)
+			try:
+				self.scope.get_var_value(name.id)
+			except KeyError:
+				raise TangleError(self.line, 'Variable does not exist: ' + name.id)
 		# Ignore ctx
 		return name.id
 

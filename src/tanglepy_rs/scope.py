@@ -1,4 +1,5 @@
 from copy import deepcopy
+from tanglepy_rs.error import TangleError
 
 
 class Scope:
@@ -16,6 +17,14 @@ class Scope:
 	def get_var_value(self, name: str) -> str:
 		'''Returns value of variable'''
 		return self.vars[name][1]
+
+	def get_var_expect_type(self, line: int, name: str, type: str) -> str:
+		'''Returns value of variable, raises error if not same type'''
+		var = self.vars[name]
+		if var[0] == type:
+			return var[1]
+		else:
+			raise TangleError(line, f'Type of {var[0]} is not {type}')
 
 
 	def clone(self) -> Scope:
