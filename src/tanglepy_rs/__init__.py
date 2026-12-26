@@ -260,13 +260,17 @@ class TanglepyRs:
 		# Ignore bases
 		# Ignore keywords
 		# Require AnnAssign for body
+		items_typed = ''
 		items = ''
 		for assign in stmt.body:
-			items += self.evaluate(assign.target) + ':' + self.try_type(assign.annotation) + ','
+			evaluated = self.evaluate(assign.target)
+			items_typed += evaluated + ':' + self.try_type(assign.annotation) + ','
+			items += evaluated + ','
 		# Ignore decorator_list
 		# Ignore type_params
 
-		self.funcs += rsgen.struct(name, items)
+		self.funcs += rsgen.struct(name, items_typed)
+		self.funcs += rsgen.impl(name, 'fn new(' + items_typed + ')->Self{Self{' + items + '}}')
 		self.close_scope()
 		return ''
 

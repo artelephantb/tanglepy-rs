@@ -35,3 +35,6 @@ def while_loop(test: str, body: str) -> str:
 
 def struct(name: str, items: str) -> str:
 	return 'struct ' + name + '{' + items + '}'
+
+def impl(name: str, body: str) -> str:
+	return 'impl ' + name + '{' + body + '}'
