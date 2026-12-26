@@ -46,6 +46,10 @@ class TanglepyRs:
 		self.scope = self.scope_stack.pop()
 
 
+	def convert_type(self, type: str) -> str:
+		'''Tries converting Python type to Rust type, raises error if none'''
+		return self.scope.get_var_expect_type(self.line, type, 'tpyrs.type_into')
+
 	def try_macro(self, name: str, args: list) -> str: # TODO
 		try:
 			return self.scope.get_var_expect_type(self.line, name, 'tpyrs.macro')(self, args)
@@ -179,7 +183,7 @@ class TanglepyRs:
 		type = self.predict_expr_type(stmt.value)
 		self.scope.init_var(target, type)
 
-		return rsgen.dec_var(target, self.scope.get_var_expect_type(self.line, type, 'tpyrs.type_into'), value)
+		return rsgen.dec_var(target, self.convert_type(type), value)
 
 	def visit_aug_assign_stmt(self, stmt: ast.AugAssign) -> str:
 		target = self.evaluate(stmt.target)
@@ -222,7 +226,7 @@ class TanglepyRs:
 
 	def visit_function_def_stmt(self, fn: ast.FunctionDef) -> str:
 		name = fn.name
-		returns = self.scope.get_var_expect_type(self.line, self.evaluate(fn.returns), 'tpyrs.type_into') # Require return
+		returns = self.convert_type(self.evaluate(fn.returns)) # Require return
 		self.scope.init_var(name, 'tpyrs.function', value=returns)
 
 		self.open_scope()
@@ -237,7 +241,7 @@ class TanglepyRs:
 			if idx < len(fn.args.args) - 1:
 				final_args += ','
 
-			final_args += arg_name + ':' + self.scope.get_var_expect_type(self.line, arg_type, 'tpyrs.type_into')
+			final_args += arg_name + ':' + self.convert_type(arg_type)
 			self.scope.init_var(arg_name, arg_type)
 
 		
