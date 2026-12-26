@@ -38,3 +38,9 @@ def struct(name: str, items: str) -> str:
 
 def impl(name: str, body: str) -> str:
 	return 'impl ' + name + '{' + body + '}'
+
+def match_dec(subject: str, cases: str) -> str:
+	return 'match ' + subject + '{' + cases + '}'
+
+def match_case(to: str, body: str) -> str:
+	return to + '=>{' + body + '}'

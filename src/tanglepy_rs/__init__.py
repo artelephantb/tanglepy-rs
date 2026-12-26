@@ -141,6 +141,8 @@ class TanglepyRs:
 				return self.visit_import_stmt(stmt)
 			case ast.With():
 				return self.visit_with_stmt(stmt)
+			case ast.Match():
+				return self.visit_match_stmt(stmt)
 			case _:
 				raise TangleNotImplemented(self.line, 'Stmt not implemented: ' + str(type(stmt)))
 
@@ -324,6 +326,24 @@ class TanglepyRs:
 			return self.macros[calling](self, body, withitem.context_expr.args)
 		except KeyError:
 			raise TangleError(self.line, 'Unable to use with keyword using function: ' + calling)
+
+	def visit_match_stmt(self, stmt: ast.Match) -> str:
+		subject = self.evaluate(stmt.subject)
+		cases = ''
+		for case in stmt.cases:
+			match case.pattern:
+				case ast.MatchValue():
+					cases += rsgen.match_case(
+						self.evaluate(case.pattern.value),
+						self.execute_block(case.body)
+					)
+					# Ignore guard
+				case ast.MatchAs(): # Assume to be 'case _'
+					cases += rsgen.match_case('_', self.execute_block(case.body))
+				case _:
+					raise TangleNotImplemented(self.line, 'Match case pattern not implemented: ' + str(type(case.pattern)))
+
+		return rsgen.match_dec(subject, cases)
 
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
