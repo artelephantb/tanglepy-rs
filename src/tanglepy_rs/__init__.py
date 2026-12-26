@@ -20,6 +20,8 @@ class TanglepyRs:
 		self.scope_stack = []
 		self.scope = Scope()
 
+		self.line: int
+
 	def register_macro(self, name: str, func: object) -> None:
 		self.macros[name] = func
 
@@ -95,10 +97,12 @@ class TanglepyRs:
 			case ast.Eq():
 				return '=='
 			case _:
-				raise TangleNotImplemented('Comparative operator not implemented: ' + str(type(cmpop)))
+				raise TangleNotImplemented(self.line, 'Comparative operator not implemented: ' + str(type(cmpop)))
 
 
 	def execute(self, stmt: ast.stmt) -> str:
+		self.line = stmt.lineno
+
 		match stmt:
 			case ast.Expr():
 				return self.visit_expr_stmt(stmt)
@@ -123,7 +127,7 @@ class TanglepyRs:
 			case ast.With():
 				return self.visit_with_stmt(stmt)
 			case _:
-				raise TangleNotImplemented('Stmt not implemented: ' + str(type(stmt)))
+				raise TangleNotImplemented(self.line, 'Stmt not implemented: ' + str(type(stmt)))
 
 	def execute_block(self, stmts: list) -> str:
 		final = ''
@@ -146,7 +150,7 @@ class TanglepyRs:
 			case ast.Call():
 				return self.visit_call_expr(expr)
 			case _:
-				raise TangleNotImplemented('Expr not implemented: ' + str(type(expr)))
+				raise TangleNotImplemented(self.line, 'Expr not implemented: ' + str(type(expr)))
 
 	def predict_expr_type(self, expr: ast.Expr) -> str:
 		match expr:
@@ -163,7 +167,7 @@ class TanglepyRs:
 			case ast.Call():
 				return self.visit_call_expr_typing(expr)
 			case _:
-				raise TangleNotImplemented('Expr typing not implemented: ' + str(type(expr)))
+				raise TangleNotImplemented(self.line, 'Expr typing not implemented: ' + str(type(expr)))
 
 
 	def visit_expr_stmt(self, expr: ast.Expr) -> str:
@@ -187,7 +191,7 @@ class TanglepyRs:
 		type = self.predict_expr_type(stmt.value)
 		target_type = self.scope.get_var_type(target)
 		if target_type != type:
-			raise TangleError('Unable to assign ' + str(type) + ' to ' + target_type)
+			raise TangleError(self.line, 'Unable to assign ' + str(type) + ' to ' + target_type)
 
 		return rsgen.aug_var(target, op, value)
 
@@ -295,7 +299,7 @@ class TanglepyRs:
 		try:
 			return self.macros[calling](self, body, withitem.context_expr.args)
 		except KeyError:
-			raise TangleError('Unable to use with keyword using function: ' + calling)
+			raise TangleError(self.line, 'Unable to use with keyword using function: ' + calling)
 
 
 	def visit_constant_expr(self, constant: ast.Constant) -> str:
@@ -310,7 +314,7 @@ class TanglepyRs:
 			case str():
 				return '"' + constant.value + '".to_string()'
 			case _:
-				raise TangleNotImplemented('Constant type not implemented: ' + str(type(constant.value)))
+				raise TangleNotImplemented(self.line, 'Constant type not implemented: ' + str(type(constant.value)))
 
 	def visit_attribute_expr(self, expr: ast.Attribute) -> str:
 		value = self.evaluate(expr.value)
@@ -340,7 +344,7 @@ class TanglepyRs:
 			case ast.Mod():
 				return left + '%' + right
 			case _:
-				raise TangleNotImplemented('Binary opperation not implemented: ' + str(type(binary.op)))
+				raise TangleNotImplemented(self.line, 'Binary opperation not implemented: ' + str(type(binary.op)))
 
 	def visit_compare_expr(self, compare: ast.Compare) -> str:
 		left = self.evaluate(compare.left)
@@ -367,7 +371,7 @@ class TanglepyRs:
 		right = self.predict_expr_type(binary.right)
 
 		if left != right:
-			raise TangleError('Can\'t combine types: ' + str(left) + ' to ' + str(right))
+			raise TangleError(self.line, 'Can\'t combine types: ' + str(left) + ' to ' + str(right))
 
 		return left
 
@@ -376,7 +380,7 @@ class TanglepyRs:
 		to = self.predict_expr_type(compare.comparators[0]) # Only use index 0
 
 		if left != to:
-			raise TangleError('Can\'t combine types: ' + str(left) + ' to ' + str(right))
+			raise TangleError(self.line, 'Can\'t combine types: ' + str(left) + ' to ' + str(right))
 
 		return left
 
