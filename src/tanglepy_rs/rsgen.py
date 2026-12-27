@@ -9,6 +9,9 @@ def dec_var(target: str, type: str, value=None) -> str:
 		return 'let mut ' + target + ':' + type + '=' + value + ';'
 	return 'let mut ' + target + ':' + type + ';'
 
+def update_var(target: str, value: str) -> str:
+	return target + '=' + value + ';'
+
 def aug_var(target: str, op: str, value: str) -> str:
 	return target + op + value + ';'
 

@@ -13,7 +13,7 @@ class TanglepyRs:
 
 		self.imports = ''
 		self.funcs = ''
-		self.preplacement = ''
+		self.prefill = ''
 
 		self.scope_stack = []
 		self.scope = Scope()
@@ -40,7 +40,7 @@ class TanglepyRs:
 
 		main += '}'
 
-		return self.imports + self.funcs + self.preplacement + main
+		return self.imports + self.funcs + self.prefill + main
 
 
 	def open_scope(self) -> None:
@@ -50,6 +50,29 @@ class TanglepyRs:
 
 	def close_scope(self) -> None:
 		self.scope = self.scope_stack.pop()
+
+
+	def init_arguments(self, arguments: ast.arguments, class_properties=None) -> str:
+		# Ignore posonlyargs, arg.type_comment, vararg, kwonlyargs, kw_defaults, kwarg, defaults]
+		final_args = ''
+		self_keyword = ''
+		for idx, arg in enumerate(arguments):
+			arg_name = arg.arg
+
+			if class_properties and idx == 0:
+				final_args += '&mut ' + arg_name
+				self.scope.init_var(arg_name, 'tpyrs.class', class_properties)
+				self_keyword = arg_name
+			else:
+				# Require annotation
+				arg_type = self.evaluate(arg.annotation)
+				final_args += arg_name + ':' + self.convert_type(arg_type)
+				self.scope.init_var(arg_name, arg_type)
+
+			if idx < len(arguments) - 1:
+				final_args += ','
+
+		return (final_args, self_keyword)
 
 
 	def convert_type(self, type: str) -> str:
@@ -268,20 +291,7 @@ class TanglepyRs:
 		self.scope.init_var(name, 'tpyrs.function', value=returns)
 
 		self.open_scope()
-
-		# Ignore a lot of things in args.arguments: posonlyargs, arg.type_comment, vararg, kwonlyargs, kw_defaults, kwarg, defaults]
-		final_args = ''
-		for idx, arg in enumerate(fn.args.args):
-			arg_name = arg.arg
-			# Require annotation
-			arg_type = self.evaluate(arg.annotation)
-
-			if idx < len(fn.args.args) - 1:
-				final_args += ','
-
-			final_args += arg_name + ':' + self.convert_type(arg_type)
-			self.scope.init_var(arg_name, arg_type)
-
+		final_args = self.init_arguments(fn.args.args)[0]
 		
 		body = self.execute_block(fn.body)
 
@@ -295,7 +305,7 @@ class TanglepyRs:
 		self.close_scope()
 		return ''
 
-	def visit_class_def_stmt(self, stmt: ast.ClassDef) -> str:
+	def visit_class_def_stmt(self, stmt: ast.ClassDef) -> str: # TODO: Clean-up this function
 		name = stmt.name
 
 		# Ignore bases
@@ -304,9 +314,8 @@ class TanglepyRs:
 		items = ''
 		items_list = []
 
-		methods = {
-			'__init__': ['', '']
-		}
+		init_method_prefill = ''
+		methods = ''
 
 		self.open_scope()
 		for body_stmt in stmt.body:
@@ -323,7 +332,7 @@ class TanglepyRs:
 					items_list.append((target, type, value))
 
 					# Redefine in __init__
-					methods['__init__'][1] += rsgen.dec_var(target, self.convert_type(type), value)
+					init_method_prefill += rsgen.dec_var(target, self.convert_type(type), value)
 
 				case ast.AnnAssign():
 					target = self.evaluate(body_stmt.target)
@@ -336,13 +345,47 @@ class TanglepyRs:
 					items_list.append((target, annotation, None))
 
 					# Redefine in __init__
-					methods['__init__'][1] += rsgen.dec_var(target, self.convert_type(type), value)
+					init_method_prefill += rsgen.dec_var(target, self.convert_type(type), value)
 
 				case ast.FunctionDef():
-					print(body_stmt)
+					function_name = body_stmt.name
+					returns = self.convert_type(self.evaluate(body_stmt.returns)) # Require return
+
+					self.open_scope()
+					final_args, self_keyword = self.init_arguments(body_stmt.args.args, class_properties=items_list)
+
+					body = ''
+					for function_stmt in body_stmt.body:
+						match function_stmt:
+							case ast.Assign():
+								if isinstance(function_stmt.targets[0], ast.Attribute) and function_stmt.targets[0].value.id == self_keyword: # Assume Name
+									target = function_stmt.targets[0].attr
+									value = self.evaluate(function_stmt.value)
+									type = self.predict_expr_type(function_stmt.value)
+									self.scope.init_var(target, type, value)
+									items_typed += target + ':' + self.convert_type(type) + ','
+									items += target + ','
+									items_list.append((target, type, None))
+
+									body += rsgen.update_var('self.' + target, value + '.clone()')
+									self.scope.init_var('self.' + target, type, value)
+								else:
+									body += self.execute(function_stmt)
+							case _:
+								body += self.execute(function_stmt)
+
+					# Ignore decorator_list
+					# Ignore type_comment
+					# Ignore type_params
+
+					if function_name == '__init__':
+						methods += rsgen.dec_fn('new', final_args, 'Self', init_method_prefill + body + 'Self{' + items + '}')
+					else:
+						methods += rsgen.dec_fn(function_name, final_args, returns, body)
+					self.close_scope()
 				case _:
 					# Every other stmt should be moved into the __init__ function
-					methods['__init__'][1] += self.execute(body_stmt)
+					init_method_prefill += self.execute(body_stmt)
 		self.close_scope()
 
 		# Ignore decorator_list
@@ -351,15 +394,7 @@ class TanglepyRs:
 		self.scope.init_var(name, 'tpyrs.class', items_list)
 
 		self.funcs += rsgen.struct(name, items_typed)
-		for method_key in methods:
-			method_name = method_key
-			method = methods[method_key]
-
-			after = ''
-			if method_name == '__init__':
-				method_name = 'new'
-				after = 'Self{' + items + '}'
-			self.funcs += rsgen.impl(name, 'fn ' + method_name + '(' + method[0] + ')->Self{' + method[1] + after + '}')
+		self.funcs += rsgen.impl(name, methods)
 
 		return ''
 

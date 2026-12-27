@@ -62,29 +62,29 @@ def _get_type_str_for(_for: str) -> str:
 	)
 
 def import_get_type(tangle: TanglepyRs) -> None:
-	tangle.preplacement += rsgen.trait('GetTypeStr',
+	tangle.prefill += rsgen.trait('GetTypeStr',
 		rsgen.dec_fn('get_type_str', '&self', '&\'static str', is_public=False) + ';'
 	)
 
-	tangle.preplacement += _get_type_str_for('i64')
-	tangle.preplacement += _get_type_str_for('i8')
-	tangle.preplacement += _get_type_str_for('i16')
-	tangle.preplacement += _get_type_str_for('i32')
-	tangle.preplacement += _get_type_str_for('i128')
+	tangle.prefill += _get_type_str_for('i64')
+	tangle.prefill += _get_type_str_for('i8')
+	tangle.prefill += _get_type_str_for('i16')
+	tangle.prefill += _get_type_str_for('i32')
+	tangle.prefill += _get_type_str_for('i128')
 
-	tangle.preplacement += _get_type_str_for('f64')
-	tangle.preplacement += _get_type_str_for('f16')
-	tangle.preplacement += _get_type_str_for('f32')
+	tangle.prefill += _get_type_str_for('f64')
+	tangle.prefill += _get_type_str_for('f16')
+	tangle.prefill += _get_type_str_for('f32')
 
-	tangle.preplacement += _get_type_str_for('u64')
-	tangle.preplacement += _get_type_str_for('u8')
-	tangle.preplacement += _get_type_str_for('u16')
-	tangle.preplacement += _get_type_str_for('u32')
-	tangle.preplacement += _get_type_str_for('u128')
+	tangle.prefill += _get_type_str_for('u64')
+	tangle.prefill += _get_type_str_for('u8')
+	tangle.prefill += _get_type_str_for('u16')
+	tangle.prefill += _get_type_str_for('u32')
+	tangle.prefill += _get_type_str_for('u128')
 
-	tangle.preplacement += _get_type_str_for('String')
+	tangle.prefill += _get_type_str_for('String')
 
-	tangle.preplacement += _get_type_str_for('bool')
+	tangle.prefill += _get_type_str_for('bool')
 
 	tangle.register_macro('get_type_str', get_type_str_macro)
 

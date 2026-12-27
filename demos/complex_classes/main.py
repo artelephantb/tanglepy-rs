@@ -12,9 +12,9 @@ class Name:
 	p: int = 2
 	p += 1
 
-	#def __init__(self, first: str, last: str) -> None:
-	#	self.first: str = first
-	#	self.last: str = last
+	def __init__(self, first: str, last: str) -> None:
+		self.first = first
+		self.last = last
 
 	#def get_first_name(self) -> str:
 	#	return self.first
@@ -22,10 +22,10 @@ class Name:
 	#def get_last_name(self) -> str:
 	#	return self.last
 
-class Person:
-	def __init__(self, name: Name, age: uint8) -> None:
-		name: Name
-		age: uint8
+#class Person:
+	#def __init__(self, name: Name, age: uint8) -> None:
+	#	name: Name
+	#	age: uint8
 
 #helen: Person = Person(Name('Helen', 'Reitsma'), 32)
 #billy: Person = Person(Name('Billy', 'Quiver'), 5)
@@ -34,7 +34,7 @@ class Person:
 
 #print(helen.name.get_first_name())
 #print(helen.name.first)
-print(Name().t)
+#print(Name().t)
 '''
 
 
