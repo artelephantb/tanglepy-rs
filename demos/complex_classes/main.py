@@ -13,12 +13,12 @@ class Person:
 	name: Name
 	age: uint8
 
-#helen: Person = Person(Name('Helen', 'Reitsma'), 32)
-#billy: Person = Person(Name('Billy', 'Quiver'), 5)
-#susan: Person = Person(Name('Susan', 'Kurtz'), 12)
-#mark: Person = Person(Name('Mark', 'Cornelius'), 84)
+helen: Person = Person(Name('Helen', 'Reitsma'), 32)
+billy: Person = Person(Name('Billy', 'Quiver'), 5)
+susan: Person = Person(Name('Susan', 'Kurtz'), 12)
+mark: Person = Person(Name('Mark', 'Cornelius'), 84)
 
-#print(helen.name.first)
+print(helen.name.first)
 '''
 
 

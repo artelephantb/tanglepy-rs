@@ -54,7 +54,11 @@ class TanglepyRs:
 
 	def convert_type(self, type: str) -> str:
 		'''Tries converting Python type to Rust type, raises error if none'''
-		return self.scope.get_var_expect_types(self.line, type, ('tpyrs.type_into', 'tpyrs.class'))
+		var_type = self.scope.get_var_type(type)
+		match var_type:
+			case 'tpyrs.class': return type
+			case 'tpyrs.type_into': return self.scope.get_var_value(type)
+			case _: raise TangleError(line, f'Not valid type: ' + type)
 
 	def try_macro(self, name: str, args: list) -> str:
 		'''Tries running a macro, or builds a function if not macro'''
@@ -114,6 +118,14 @@ class TanglepyRs:
 				return '=='
 			case _:
 				raise TangleNotImplemented(self.line, 'Comparative operator not implemented: ' + str(type(cmpop)))
+
+
+	def init_class(self, target: str, annotation: str) -> None:
+		for sub_var in self.scope.get_var_value(annotation):
+			self.scope.init_var(target + '.' + sub_var[0], sub_var[1])
+
+			if self.scope.get_var_type(sub_var[1]) == 'tpyrs.class':
+				self.init_class(target + '.' + sub_var[0], sub_var[1])
 
 
 	def execute(self, stmt: ast.stmt) -> str:
@@ -221,8 +233,10 @@ class TanglepyRs:
 			value = self.evaluate(stmt.value)
 		# Ignore simple
 
-		type = self.predict_expr_type(stmt.value)
 		self.scope.init_var(target, annotation)
+
+		if self.scope.get_var_type(annotation) == 'tpyrs.class':
+			self.init_class(target, annotation)
 
 		return rsgen.dec_var(target, annotation, value)
 
@@ -275,7 +289,6 @@ class TanglepyRs:
 
 	def visit_class_def_stmt(self, stmt: ast.ClassDef) -> str:
 		name = stmt.name
-		self.scope.init_var(name, 'tpyrs.class', name)
 
 		self.open_scope()
 		# Ignore bases
@@ -283,17 +296,22 @@ class TanglepyRs:
 		# Require AnnAssign for body
 		items_typed = ''
 		items = ''
+		items_list = []
 		for assign in stmt.body:
 			evaluated = self.evaluate(assign.target)
-			items_typed += evaluated + ':' + self.convert_type(self.evaluate(assign.annotation)) + ','
+			type = self.convert_type(self.evaluate(assign.annotation))
+			items_typed += evaluated + ':' + type + ','
 			items += evaluated + ','
+			items_list.append((evaluated, self.evaluate(assign.annotation)))
 		# Ignore decorator_list
 		# Ignore type_params
 
+		self.close_scope()
+
+		self.scope.init_var(name, 'tpyrs.class', items_list)
+
 		self.funcs += rsgen.struct(name, items_typed)
 		self.funcs += rsgen.impl(name, 'fn new(' + items_typed + ')->Self{Self{' + items + '}}')
-
-		self.close_scope()
 		return ''
 
 	def visit_return_stmt(self, ret: ast.Return) -> str:
@@ -377,6 +395,12 @@ class TanglepyRs:
 			use_period = False
 
 		attr = expr.attr
+
+		if use_period:
+			try:
+				self.scope.get_var_value(on + '.' + attr)
+			except KeyError:
+				raise TangleError(self.line, f'Invalid attribute \'{attr}\' on \'{on}\'')
 
 		if use_period:
 			return on + '.' + attr
