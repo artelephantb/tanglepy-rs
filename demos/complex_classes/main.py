@@ -5,25 +5,20 @@ import os
 
 
 source = '''
-class Vec3:
-	x: float
-	y: float
-	z: float
+class Name:
+	first: str
+	last: str
 
 class Person:
-	name: str
+	name: Name
 	age: uint8
 
-grandma: Person = Person('Grandma', 82)
-grandpa: Person = Person('Grandpa', 82)
+#helen: Person = Person(Name('Helen', 'Reitsma'), 32)
+#billy: Person = Person(Name('Billy', 'Quiver'), 5)
+#susan: Person = Person(Name('Susan', 'Kurtz'), 12)
+#mark: Person = Person(Name('Mark', 'Cornelius'), 84)
 
-position: Vec3 = Vec3(10.2, 12.1, 8.5)
-
-print(grandma.age)
-print(grandpa.name)
-print(position.x)
-print(position.y)
-print(position.z)
+#print(helen.name.first)
 '''
 
 

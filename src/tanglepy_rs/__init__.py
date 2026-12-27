@@ -54,7 +54,7 @@ class TanglepyRs:
 
 	def convert_type(self, type: str) -> str:
 		'''Tries converting Python type to Rust type, raises error if none'''
-		return self.scope.get_var_expect_type(self.line, type, 'tpyrs.type_into')
+		return self.scope.get_var_expect_types(self.line, type, ('tpyrs.type_into', 'tpyrs.class'))
 
 	def try_macro(self, name: str, args: list) -> str:
 		'''Tries running a macro, or builds a function if not macro'''

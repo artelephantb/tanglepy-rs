@@ -26,6 +26,14 @@ class Scope:
 		else:
 			raise TangleError(line, f'Type of {var[0]} is not {type}')
 
+	def get_var_expect_types(self, line: int, name: str, types: tuple[str]) -> str: # Multiple types
+		'''Returns value of variable, raises error if not same types'''
+		var = self.vars[name]
+		if var[0] in types:
+			return var[1]
+		else:
+			raise TangleError(line, f'Type of {var[0]} is not one of {types}')
+
 
 	def clone(self) -> Scope:
 		return deepcopy(self)
