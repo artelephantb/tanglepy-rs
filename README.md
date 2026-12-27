@@ -29,3 +29,5 @@ pip install tanglepy-rs
 - [`demos/classes/`](demos/classes/)
 - [`demos/match_statements/`](demos/match_statements/)
 - [`demos/match_classes/`](demos/match_classes/)
+
+*\*Demos may be under different licenses*
