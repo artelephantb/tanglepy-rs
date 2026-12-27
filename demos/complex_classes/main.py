@@ -35,7 +35,7 @@ except FileExistsError:
 
 tangle = TanglepyRs(source)
 import_std(tangle)
-with open('out/classes.rs', 'w') as file:
+with open('out/main.rs', 'w') as file:
 	file.write(tangle.transpile())
 
-print('Created files in /out')
+print('Exported as /out/main.rs')
