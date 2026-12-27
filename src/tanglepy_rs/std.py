@@ -29,6 +29,8 @@ def import_std(tangle: TanglepyRs) -> None:
 
 	tangle.register_type_into('bool', 'bool')
 
+	tangle.register_type_into('None', 'None')
+
 
 def print_macro(tangle: TanglepyRs, args: list) -> str:
 	final = 'println!('

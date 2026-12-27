@@ -103,6 +103,14 @@ class TanglepyRs:
 		match op:
 			case ast.Add():
 				return '+='
+			case ast.Sub():
+				return '-='
+			case ast.Mult():
+				return '*='
+			case ast.Div():
+				return '/='
+			case ast.Mod():
+				return '%='
 
 	def visit_cmpop(self, cmpop: ast.cmpop) -> str:
 		match cmpop:
@@ -290,28 +298,69 @@ class TanglepyRs:
 	def visit_class_def_stmt(self, stmt: ast.ClassDef) -> str:
 		name = stmt.name
 
-		self.open_scope()
 		# Ignore bases
 		# Ignore keywords
-		# Require AnnAssign for body
 		items_typed = ''
 		items = ''
 		items_list = []
-		for assign in stmt.body:
-			evaluated = self.evaluate(assign.target)
-			type = self.convert_type(self.evaluate(assign.annotation))
-			items_typed += evaluated + ':' + type + ','
-			items += evaluated + ','
-			items_list.append((evaluated, self.evaluate(assign.annotation)))
+
+		methods = {
+			'__init__': ['', '']
+		}
+
+		self.open_scope()
+		for body_stmt in stmt.body:
+			match body_stmt:
+				case ast.Assign():
+					target = self.evaluate(body_stmt.targets[0])
+					value = self.evaluate(body_stmt.value) # Ignore value for now
+					type = self.predict_expr_type(body_stmt.value)
+
+					self.scope.init_var(target, type)
+
+					items_typed += target + ':' + self.convert_type(type) + ','
+					items += target + ','
+					items_list.append((target, type, value))
+
+					# Redefine in __init__
+					methods['__init__'][1] += rsgen.dec_var(target, self.convert_type(type), value)
+
+				case ast.AnnAssign():
+					target = self.evaluate(body_stmt.target)
+					annotation = self.evaluate(body_stmt.annotation)
+
+					self.scope.init_var(target, annotation)
+
+					items_typed += target + ':' + self.convert_type(annotation) + ','
+					items += target + ','
+					items_list.append((target, annotation, None))
+
+					# Redefine in __init__
+					methods['__init__'][1] += rsgen.dec_var(target, self.convert_type(type), value)
+
+				case ast.FunctionDef():
+					print(body_stmt)
+				case _:
+					# Every other stmt should be moved into the __init__ function
+					methods['__init__'][1] += self.execute(body_stmt)
+		self.close_scope()
+
 		# Ignore decorator_list
 		# Ignore type_params
-
-		self.close_scope()
 
 		self.scope.init_var(name, 'tpyrs.class', items_list)
 
 		self.funcs += rsgen.struct(name, items_typed)
-		self.funcs += rsgen.impl(name, 'fn new(' + items_typed + ')->Self{Self{' + items + '}}')
+		for method_key in methods:
+			method_name = method_key
+			method = methods[method_key]
+
+			after = ''
+			if method_name == '__init__':
+				method_name = 'new'
+				after = 'Self{' + items + '}'
+			self.funcs += rsgen.impl(name, 'fn ' + method_name + '(' + method[0] + ')->Self{' + method[1] + after + '}')
+
 		return ''
 
 	def visit_return_stmt(self, ret: ast.Return) -> str:
@@ -383,6 +432,8 @@ class TanglepyRs:
 				return str(constant.value)
 			case str():
 				return '"' + constant.value + '".to_string()'
+			case None:
+				return 'None'
 			case _:
 				raise TangleNotImplemented(self.line, 'Constant type not implemented: ' + str(type(constant.value)))
 

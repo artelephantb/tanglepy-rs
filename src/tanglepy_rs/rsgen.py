@@ -10,7 +10,7 @@ def dec_var(target: str, type: str, value=None) -> str:
 	return 'let mut ' + target + ':' + type + ';'
 
 def aug_var(target: str, op: str, value: str) -> str:
-	return target + op + value
+	return target + op + value + ';'
 
 def if_else(test: str, body: str, orelse='') -> str:
 	return 'if ' + test + '{' + body + '}' + orelse
