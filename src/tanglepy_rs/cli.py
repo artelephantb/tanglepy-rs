@@ -1,30 +1,87 @@
+import os
+import subprocess
+
 import argparse
 
 from tanglepy_rs import TanglepyRs
 from tanglepy_rs.std import import_std
 
 
-def main():
+def write_cargo_file(path: str, name: str, version: str, edition: str) -> None:
+	with open(os.path.join(path, 'Cargo.toml'), 'w') as file:
+		file.write(f'''[package]
+name = "{name}"
+version = "{version}"
+edition = "{edition}"
+
+[dependencies]
+''')
+
+def transpile(input_path: str, output_path: str, entry_file: str, use_std=True) -> None:
+	try:
+		files = os.listdir(input_path)
+	except FileNotFoundError:
+		print('Unable to find src/ directory in \'' + input_path + '\'')
+		exit(1)
+
+	entry_tangle: TanglepyRs
+	with open(os.path.join(input_path, entry_file), 'r') as file:
+		entry_tangle = TanglepyRs(file.read())
+
+	for file_path in files:
+		name = file_path.removesuffix('.py')
+
+		if file_path == entry_file: continue
+
+		tangle: TanglepyRs
+		with open(os.path.join(input_path, file_path), 'r') as file:
+			tangle = TanglepyRs(file.read())
+		if use_std: import_std(tangle)
+		with open(os.path.join(output_path, name + '.rs'), 'w') as file:
+			file.write(tangle.transpile())
+
+		entry_tangle.import_exports(name, tangle.scope)
+
+	if use_std: import_std(entry_tangle)
+	with open(os.path.join(output_path, 'main.rs'), 'w') as file:
+		file.write(entry_tangle.transpile())
+
+def run(path: str) -> None:
+	subprocess.Popen(['cargo', 'run'], cwd=path)
+
+
+def main() -> None:
 	parser = argparse.ArgumentParser(
 		prog='tprs',
 		description='CLI tool for quickly transpiling Python to Rust.'
 	)
 
-	parser.add_argument('input_py')
-	parser.add_argument('output_rs')
+	parser.add_argument('-r', '--run', action='store_true')
+	parser.add_argument('-t', '--transpile', action='store_true')
 
 	args = parser.parse_args()
-	input_path = args.input_py
-	output_path = args.output_rs
+	is_run = args.run
+	is_transpile = args.transpile
 
+	input_path = os.path.join(os.getcwd(), 'src')
+	output_path = os.path.join(os.getcwd(), 'tpyrs_export')
+	try:
+		os.mkdir(output_path)
+	except FileExistsError:
+		pass
 
-	with open(input_path, 'r') as file:
-		source = file.read()
+	try:
+		os.mkdir(os.path.join(output_path, 'src'))
+	except FileExistsError:
+		pass
 
-	tangle = TanglepyRs(source)
-	import_std(tangle)
+	write_cargo_file(output_path, 'no-name', '0.1.0', '2024')
 
-	output = tangle.transpile()
-
-	with open(output_path, 'w') as file:
-		file.write(output)
+	if is_run and is_transpile:
+		print('tprs: error: only can be run or build, not both')
+		exit(1)
+	elif is_run:
+		transpile(input_path, os.path.join(output_path, 'src'), 'main.py')
+		run(output_path)
+	elif is_transpile:
+		transpile(input_path, os.path.join(output_path, 'src'), 'main.py')

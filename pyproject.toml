@@ -22,6 +22,7 @@ dependencies = []
 
 [project.scripts]
 tprs = 'tanglepy_rs.cli:main'
+tpyrs = 'tanglepy_rs.cli:main'
 
 [project.urls]
 Repository = 'https://github.com/artelephantb/tanglepy-rs'
