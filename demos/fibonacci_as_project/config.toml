@@ -1,2 +1,4 @@
 [project]
-name = 'Fibonacci'
+name = 'fibonacci'
+version = '0.1.0'
+rust_edition = '2024'

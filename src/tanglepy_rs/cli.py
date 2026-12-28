@@ -2,6 +2,7 @@ import os
 import subprocess
 
 import argparse
+import tomllib
 
 from tanglepy_rs import TanglepyRs
 from tanglepy_rs.std import import_std
@@ -75,7 +76,14 @@ def main() -> None:
 	except FileExistsError:
 		pass
 
-	write_cargo_file(output_path, 'no-name', '0.1.0', '2024')
+	with open(os.path.join(os.getcwd(), 'config.toml'), 'rb') as file:
+		config = tomllib.load(file)
+
+	name = config['project']['name']
+	version = config['project']['version']
+	rust_edition = config['project']['rust_edition']
+
+	write_cargo_file(output_path, name, version, rust_edition)
 
 	if is_run and is_transpile:
 		print('tprs: error: only can be run or build, not both')
