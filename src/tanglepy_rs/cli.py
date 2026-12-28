@@ -1,5 +1,6 @@
 import os
 import subprocess
+import time
 
 import argparse
 import tomllib
@@ -48,7 +49,14 @@ def transpile(input_path: str, output_path: str, entry_file: str, use_std=True) 
 		file.write(entry_tangle.transpile())
 
 def run(path: str) -> None:
-	subprocess.Popen(['cargo', 'run'], cwd=path)
+	process = subprocess.Popen(['cargo', 'run'], cwd=path)
+	while process.poll() == None:
+		time.sleep(0.2)
+
+def build(path: str) -> None:
+	process = subprocess.Popen(['cargo', 'build'], cwd=path)
+	while process.poll() == None:
+		time.sleep(0.2)
 
 
 def main() -> None:
@@ -58,10 +66,12 @@ def main() -> None:
 	)
 
 	parser.add_argument('-r', '--run', action='store_true')
+	parser.add_argument('-b', '--build', action='store_true')
 	parser.add_argument('-t', '--transpile', action='store_true')
 
 	args = parser.parse_args()
 	is_run = args.run
+	is_build = args.build
 	is_transpile = args.transpile
 
 	input_path = os.path.join(os.getcwd(), 'src')
@@ -85,11 +95,14 @@ def main() -> None:
 
 	write_cargo_file(output_path, name, version, rust_edition)
 
-	if is_run and is_transpile:
+	if is_run and is_build and is_transpile:
 		print('tprs: error: only can be run or build, not both')
 		exit(1)
 	elif is_run:
 		transpile(input_path, os.path.join(output_path, 'src'), 'main.py')
 		run(output_path)
+	elif is_build:
+		transpile(input_path, os.path.join(output_path, 'src'), 'main.py')
+		build(output_path)
 	elif is_transpile:
 		transpile(input_path, os.path.join(output_path, 'src'), 'main.py')
